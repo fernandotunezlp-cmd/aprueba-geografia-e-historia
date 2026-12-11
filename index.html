@@ -76,9 +76,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
 .w3.pick::before,.w3.card::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,#0000 0 calc(20% - 1px),#15171c10 calc(20% - 1px) 20%)}
 </style>
 <section class="home" id="home" aria-label="Elige tu curso">
-  <div class="hello"><h2>¿De qué curso eres?</h2><p>Vídeos del tema que estamos dando, un quiz después de cada uno y tarjetas para repasar. Tu progreso se guarda solo en este móvil.</p></div>
+  <div class="hello"><h2>¿De qué curso eres?</h2><p>Vídeos del tema que estamos dando, un quiz después de cada uno y tarjetas para repasar. Tu progreso se guarda solo en este dispositivo.</p></div>
   <div class="mebar" id="meBar"></div>
-  <div id="picks" style="display:contents"></div>
+  <div id="picks" class="picks"></div>
 </section>
 
 <style>
@@ -238,6 +238,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
 </style>
 
 <main class="feed" id="feed" hidden></main>
+<aside class="side" id="side" hidden aria-label="Índice del tema"></aside>
 
 <script>
 {
@@ -394,8 +395,8 @@ const LS="repasa.gh.v1";
 let S={a:{},k:{}};try{S=Object.assign({a:{},k:{}},JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
 S.fx=S.fx||{};S.x=S.x||{};S.e=S.e||{};
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
-const feedEl=document.getElementById("feed"),homeEl=document.getElementById("home"),dotsEl=document.getElementById("dots"),topEl=document.getElementById("top");
-let cur=null,io=null,resumeAt=null;
+const sideEl=document.getElementById("side"),feedEl=document.getElementById("feed"),homeEl=document.getElementById("home"),dotsEl=document.getElementById("dots"),topEl=document.getElementById("top");
+let cur=null,io=null,io2=null,resumeAt=null,sideOn=0;
 
 /* orden de respuestas mezclado pero estable */
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
@@ -408,7 +409,7 @@ function renderHome(){
   document.getElementById("picks").innerHTML=[1,2,3].map(n=>{const c=D[n],s=stats(n),pct=Math.round(100*(s.ans+s.known)/(s.tot+s.cards));
     return `<button type="button" class="pick w${n}" data-go="${n}">${ART[n]}<span class="tx"><small>${esc(c.curso)}</small><b>${esc(c.tema)}</b><span>${s.ans}/${s.tot} preguntas · ${s.known}/${s.cards} tarjetas</span><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span></span></button>`}).join("");
   if(S.g)paintMe();
-  feedEl.hidden=true;homeEl.hidden=false;dotsEl.innerHTML="";topEl.className="top athome";document.getElementById("crumb").textContent="Geografía e Historia";cur=null;
+  sideEl.hidden=true;feedEl.hidden=true;homeEl.hidden=false;dotsEl.innerHTML="";topEl.className="top athome";document.getElementById("crumb").textContent="Geografía e Historia";cur=null;
 }
 
 function quizHTML(c,vi,v){
@@ -438,10 +439,10 @@ function renderCourse(n){
   let h=`<section class="card w${n}" data-lbl="Resumen y mapa conceptual"><div class="in">
    <div class="tag"><span class="hi">${esc(c.curso)}</span><span>Resumen del tema</span></div>
    <h2>${esc(c.tema)}</h2><p class="muted">${esc(c.sub)}</p>
-   <h3>Ideas clave</h3><ul class="keys">${c.keys.map(k=>`<li>${esc(k)}</li>`).join("")}</ul>
-   <h3>Mapa conceptual</h3><p class="muted">Toca cada rama para abrirla.</p>
+   <div class="sumgrid"><div class="scol"><h3>Ideas clave</h3><ul class="keys">${c.keys.map(k=>`<li>${esc(k)}</li>`).join("")}</ul></div>
+   <div class="scol"><h3>Mapa conceptual</h3><p class="muted">Toca cada rama para abrirla.</p>
    <div class="mapa"><div class="mroot">${esc(c.tema)}</div><ul class="mtree">${c.esq.map(g=>`<li><details><summary>${esc(g[0])}</summary><ul class="mleaf">${g[1].map(x=>`<li>${x}</li>`).join("")}</ul></details></li>`).join("")}</ul></div>
-   <div class="row"><button type="button" class="btn ghost" data-mapall>Abrir todas las ramas</button></div>
+   <div class="row"><button type="button" class="btn ghost" data-mapall>Abrir todas las ramas</button></div></div></div>
    ${c.next?`<p class="next">${esc(c.next)}</p>`:""}
    <div class="row"><button type="button" class="btn" data-exam>Simulacro de examen</button><button type="button" class="btn ghost" data-fails>Mis fallos <span class="fn"></span></button></div>
    <p class="muted">Desliza hacia arriba para empezar con los vídeos.</p></div></section>`;
@@ -450,10 +451,10 @@ function renderCourse(n){
     const play=CAN_EMBED?`<button class="play" type="button" data-id="${v.id}" data-v="${vi}" aria-label="Reproducir el vídeo"><span>${PLAY}</span></button>`:`<a class="play" href="${url}" target="_blank" rel="noopener" data-v="${vi}" aria-label="Ver el vídeo en YouTube"><span>${PLAY}</span></a><span class="yt">Se abre en YouTube</span>`;
     h+=`<section class="card w${n}" data-vi="${vi}" data-lbl="${esc(`Vídeo ${vi+1}: ${v.t}`)}"><div class="in">
      <div class="tag"><span class="hi">Vídeo ${vi+1} de ${c.vids.length}</span><span>${esc(c.curso)}</span>${v.long?"<span>Explicación larga</span>":""}</div>
-     <div class="vid"><div class="frame"><div class="ph">${ART[n]}</div>${thumb}${play}</div></div>
-     <h2>${esc(v.t)}</h2>${v.ch?`<p class="ch">${esc(v.ch)}</p>`:""}<p>${esc(v.why)}</p>
+     <div class="vgrid"><div class="vid"><div class="frame"><div class="ph">${ART[n]}</div>${thumb}${play}</div></div>
+     <div class="tcol"><h2>${esc(v.t)}</h2>${v.ch?`<p class="ch">${esc(v.ch)}</p>`:""}<p>${esc(v.why)}</p>
      <div class="row"><a class="btn ghost" href="${url}" target="_blank" rel="noopener" data-v="${vi}">Abrir en YouTube</a></div>
-     ${qBtn(c,vi)}</div></section>`});
+     ${qBtn(c,vi)}</div></div></div></section>`});
   h+=`<section class="card w${n}" id="testCard" data-lbl="Ponte a prueba: simulacro y fallos"><div class="in">
    <div class="tag"><span class="hi">Ponte a prueba</span><span>${esc(c.curso)}</span></div>
    <h2>¿Listo para el examen?</h2>
@@ -470,8 +471,8 @@ function renderCourse(n){
    <p class="cnt" id="cnt"></p>
    <h3>Tu progreso</h3><div class="stats" id="stats"></div>
    <div class="row"><button type="button" class="btn ghost" id="reset">Empezar de cero</button><button type="button" class="btn ghost" id="toTop">Volver al resumen</button></div>
-   <p class="muted">Tu progreso se guarda solo en este móvil. No hace falta registrarse.</p></div></section>`;
-  feedEl.innerHTML=h;feedEl.hidden=false;homeEl.hidden=true;feedEl.scrollTop=0;
+   <p class="muted">Tu progreso se guarda solo en este dispositivo. No hace falta registrarse.</p></div></section>`;
+  feedEl.innerHTML=h;feedEl.hidden=false;homeEl.hidden=true;sideEl.hidden=false;sideOn=0;feedEl.scrollTop=0;
   topEl.className="top";document.getElementById("crumb").textContent=`${c.curso} · ${c.tema}`;
   document.documentElement.style.setProperty("--dot",n===1?"#b86d06":n===2?"#e0b84a":"#e8473b");
   dotsEl.innerHTML=[...feedEl.children].map(()=>"<i></i>").join("");
@@ -482,8 +483,13 @@ function renderCourse(n){
 function deckIndex(){const d=document.getElementById("deck");return d?Math.round(d.scrollLeft/Math.max(1,d.clientWidth+12)):0}
 function paintDeck(){const c=D[cur];document.querySelectorAll(".fc").forEach(f=>{const i=+f.dataset.i,k=S.k[`${c.ed}|${i}`];let t=f.querySelector(".known");if(k&&!t){t=document.createElement("span");t.className="known";t.textContent="Me la sé";f.querySelector(".fr").appendChild(t)}else if(!k&&t)t.remove()});
   const s=stats(cur);document.getElementById("cnt").textContent=`Te sabes ${s.known} de ${s.cards} tarjetas`}
-function paintStats(){const s=stats(cur),e=S.e[D[cur].ed];document.getElementById("stats").innerHTML=`<div><b>${s.ok}/${s.tot}</b><span>aciertos en los quizzes</span></div><div><b>${s.known}/${s.cards}</b><span>tarjetas que ya te sabes</span></div><div><b>${e?nota(e.best):"–"}</b><span>mejor nota en el simulacro</span></div><div><b>${fails(cur).length}</b><span>fallos por repasar</span></div>`}
-function paintTest(){const e=S.e[D[cur].ed],f=fails(cur).length;const ti=document.getElementById("testInfo");
+function paintStats(){paintSide();const s=stats(cur),e=S.e[D[cur].ed];document.getElementById("stats").innerHTML=`<div><b>${s.ok}/${s.tot}</b><span>aciertos en los quizzes</span></div><div><b>${s.known}/${s.cards}</b><span>tarjetas que ya te sabes</span></div><div><b>${e?nota(e.best):"–"}</b><span>mejor nota en el simulacro</span></div><div><b>${fails(cur).length}</b><span>fallos por repasar</span></div>`}
+function paintSide(){if(!cur)return;const c=D[cur],s=stats(cur),pct=Math.round(100*(s.ans+s.known)/(s.tot+s.cards)),f=fails(cur).length;
+  sideEl.innerHTML=`<div class="sd-h"><small>${esc(c.curso)}</small><b>${esc(c.tema)}</b><div class="sd-bar" aria-hidden="true"><i style="width:${pct}%"></i></div><span>${pct} % del tema completado</span></div>
+   <nav class="sd-nav">${[...feedEl.children].map((sec,i)=>{let st="";if(sec.dataset.vi!==undefined){const q=qState(c,+sec.dataset.vi);if(q.ans===q.tot)st=`<em>${q.ok}/${q.tot}</em>`}return `<button type="button" class="sdi${i===sideOn?" on":""}" data-goto="${i}"${i===sideOn?" aria-current":""}><span>${esc(sec.dataset.lbl||"")}</span>${st}</button>`}).join("")}</nav>
+   <div class="sd-act"><button type="button" class="sdb" data-exam>Simulacro de examen</button><button type="button" class="sdb gh" data-fails>Mis fallos${f?` (${f})`:""}</button></div>
+   <button type="button" class="sd-me" data-ach>${FLAME}<span>${streak()} días de racha</span>${STAR}<span>${S.g.xp} XP</span></button>`}
+function paintTest(){paintSide();const e=S.e[D[cur].ed],f=fails(cur).length;const ti=document.getElementById("testInfo");
   if(ti)ti.innerHTML=`<div><b>${e?nota(e.best):"–"}</b><span>tu mejor nota</span></div><div><b>${e?e.n:0}</b><span>simulacros hechos</span></div>`;
   document.querySelectorAll(".fn").forEach(x=>x.textContent=f?`(${f})`:"")}
 
@@ -527,7 +533,7 @@ function award(id,pts){if(S.g.got[id])return;const before=studiedToday(),s0=stre
   toast(`+${pts} XP`,false,pts);if(!before&&streak()>s0&&streak()>1)toast(`Racha de ${streak()} días`,true);checkBadges();paintMe()}
 function paintMe(){const st=streak(),all=badges(),got=Object.keys(S.g.b).length;
   document.getElementById("meS").textContent=st;document.getElementById("meX").textContent=S.g.xp+" XP";
-  document.getElementById("meBtn").setAttribute("aria-label",`Tus logros: racha de ${st} días y ${S.g.xp} puntos`);
+  if(cur)paintSide();document.getElementById("meBtn").setAttribute("aria-label",`Tus logros: racha de ${st} días y ${S.g.xp} puntos`);
   const hint=st===0?"Estudia hoy para empezarla":studiedToday()?"¡Hoy ya has estudiado!":"Estudia hoy para no perderla";
   let cont="";const P=S.pos;
   if(P&&D[P.n]&&P.lbl){const c=D[P.n],f=fails(P.n).length,e=S.e[c.ed];
@@ -627,9 +633,12 @@ function handleSheet(e){const t=e.target;
   return false}
 
 function stopAll(){feedEl.querySelectorAll(".frame iframe").forEach(f=>{const fr=f.parentElement;f.remove();const b=fr.querySelector("button.play");if(b)b.hidden=false})}
-function observe(){io&&io.disconnect();const cards=[...feedEl.children],dots=[...dotsEl.children];
-  io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){const i=cards.indexOf(e.target);dots.forEach((d,j)=>d.classList.toggle("on",j===i));if(cur){S.pos={n:cur,i,lbl:e.target.dataset.lbl||""};save()}}else if(e.target.querySelector(".frame iframe"))stopAll()}},{root:feedEl,threshold:.55});
-  cards.forEach(c=>io.observe(c))}
+function observe(){io&&io.disconnect();io2&&io2.disconnect();const cards=[...feedEl.children],dots=[...dotsEl.children];
+  /* la sección activa es la que cruza una franja a un 40 % de la altura (sirve en móvil y en ordenador) */
+  io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const i=cards.indexOf(e.target);dots.forEach((d,j)=>d.classList.toggle("on",j===i));sideOn=i;sideEl.querySelectorAll(".sdi").forEach((d,j)=>{d.classList.toggle("on",j===i);d.toggleAttribute("aria-current",j===i)});if(cur){S.pos={n:cur,i,lbl:e.target.dataset.lbl||""};save()}}},{root:feedEl,rootMargin:"-40% 0px -55% 0px"});
+  /* el vídeo se para cuando su sección casi ha salido de la pantalla */
+  io2=new IntersectionObserver(es=>{for(const e of es)if(!e.isIntersecting&&e.target.querySelector(".frame iframe"))stopAll()},{root:feedEl,threshold:.15});
+  cards.forEach(c=>{io.observe(c);io2.observe(c)})}
 
 const onTap=e=>{
   if(e.target.closest("[data-exam]")){startExam();return}
@@ -665,6 +674,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeQuiz()});
 document.addEventListener("keydown",e=>{if(!cur||!e.target.closest||!e.target.closest("#deckCard"))return;if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();document.querySelector(`[data-nav="${e.key==="ArrowRight"?1:-1}"]`).click()}});
 homeEl.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)location.hash=NAMES[b.dataset.go]});
 document.getElementById("homeBtn").addEventListener("click",()=>{stopAll();location.hash="inicio"});
+sideEl.addEventListener("click",e=>{const g=e.target.closest("[data-goto]");if(g){const sec=feedEl.children[+g.dataset.goto];if(sec)sec.scrollIntoView({behavior:"smooth"});return}
+  if(e.target.closest("[data-exam]")){startExam();return}if(e.target.closest("[data-fails]")){startFails();return}if(e.target.closest("[data-ach]"))openAch()});
 document.getElementById("idxBtn").addEventListener("click",()=>{if(cur)openIdx()});
 
 function route(){document.getElementById("sheet").hidden=true;const h=location.hash.slice(1);const n=+Object.keys(NAMES).find(k=>NAMES[k]===h);
@@ -674,5 +685,60 @@ initG();checkBadges(true);paintMe();
 window.addEventListener("hashchange",route);route();
 }
 </script>
+
+<style>
+/* ======== DISEÑO: en el móvil, feed vertical; en ordenador, menú lateral y contenido a lo ancho ======== */
+.picks{display:contents}
+.sumgrid,.scol,.vgrid,.tcol{display:flex;flex-direction:column;gap:12px}
+.side{display:none}
+@media (min-width:1024px){
+  .top,.top.athome,.top:not(.athome){background:#111;border-bottom:1px solid #2a2a2a;padding:10px 28px;backdrop-filter:none}
+  .top h1{font-size:21px}.top .c{font-size:15px}
+  #idxBtn,.dots{display:none!important}
+  /* Inicio: cabecera a dos columnas y los tres cursos como grandes tarjetas */
+  .home{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(440px,1fr);background:#111}
+  .hello{grid-column:1/span 2;padding:110px 48px 40px}
+  .hello h2{font-size:56px}.hello p{font-size:19px;max-width:56ch}
+  .home .mebar{grid-column:3;padding:110px 48px 40px 0;align-content:end}
+  .picks{display:contents}
+  .pick{flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:440px;padding:40px;transition:filter .2s}
+  .pick:hover{filter:brightness(1.06)}
+  .pick svg{width:72%;max-width:340px;right:24px;top:40px;bottom:auto}
+  .pick .tx{max-width:100%}
+  .pick small{font-size:16px}.pick b{font-size:42px;margin-top:4px}.pick span{font-size:16px}
+  .pick .bar{width:100%;height:8px;margin-top:14px}
+  /* Tema: barra lateral fija con el índice y el contenido a la derecha */
+  .side:not([hidden]){display:flex;flex-direction:column;gap:18px;position:fixed;left:0;top:57px;bottom:0;width:300px;padding:24px 18px;overflow-y:auto;background:#161616;border-right:1px solid #2a2a2a;z-index:5;color:#f2f2f2}
+  .sd-h small{display:block;color:var(--dot);font-weight:700;font-size:14px}
+  .sd-h b{display:block;font:700 22px/1.15 "Space Grotesk",sans-serif;margin-top:2px}
+  .sd-bar{height:8px;border-radius:4px;background:#333;overflow:hidden;margin:12px 0 6px}.sd-bar i{display:block;height:100%;background:var(--dot)}
+  .sd-h span{font-size:14px;opacity:.82}
+  .sd-nav{display:flex;flex-direction:column;gap:4px}
+  .sdi{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:44px;padding:8px 12px;border-radius:10px;border:0;background:none;font-size:15px;line-height:1.3;color:#d9d9d9}
+  .sdi:hover{background:#ffffff10}
+  .sdi.on{background:#ffffff1a;color:#fff;box-shadow:inset 3px 0 0 var(--dot)}
+  .sdi em{font-style:normal;font-size:13px;color:#7fd19a;white-space:nowrap}
+  .sd-act{display:grid;gap:8px}
+  .sdb{min-height:46px;border-radius:12px;border:2px solid var(--dot);background:var(--dot);color:#111;font-weight:700}
+  .sdb.gh{background:none;color:#f2f2f2}
+  .sd-me{margin-top:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px;border-radius:12px;border:1px solid #2e2e2e;background:#1d1d1d;font-size:14px;font-weight:700;text-align:left}
+  .sd-me svg{width:18px;height:18px}.sd-me span{margin-right:8px}
+  .feed{left:300px;top:57px;scroll-snap-type:none}
+  .card{min-height:0;padding:56px 56px 64px;scroll-snap-align:none}
+  .card+.card{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 14%,transparent)}
+  .in{max-width:1040px;gap:14px}
+  .card h2{font-size:38px}
+  .sumgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:40px;align-items:start}
+  .vgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:36px;align-items:center}
+  .vgrid .tcol h2{font-size:30px}
+  .frame{border-radius:18px}
+  #testCard .in,#deckCard .in{max-width:760px}
+  .sheet{align-items:center}
+  .sheet .sh{border-radius:22px;max-height:86vh;max-width:680px;padding:20px 28px 28px}
+  .sheet .grab{display:none}
+  .toast{top:76px}
+}
+@media (min-width:1440px){.side:not([hidden]){width:340px}.feed{left:340px}}
+</style>
 </body>
 </html>
