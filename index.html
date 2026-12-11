@@ -53,7 +53,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
 <nav class="dots" id="dots" aria-hidden="true"></nav>
 
 <style>
-.home{position:fixed;inset:0;display:grid;grid-template-rows:auto repeat(3,minmax(0,1fr));overflow-y:auto}
+.home{position:fixed;inset:0;display:flex;flex-direction:column;overflow-y:auto}
+.home>.pick{flex:1 0 auto}
 .home[hidden]{display:none}
 .hello{background:#111;padding:calc(62px + env(safe-area-inset-top)) 20px 14px}
 .hello h2{font:700 clamp(28px,7vw,40px)/1.05 "Space Grotesk",sans-serif;text-wrap:balance}
