@@ -248,7 +248,7 @@ const ART={
 
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const okId=id=>/^[A-Za-z0-9_-]{6,20}$/.test(String(id||""));
-const CAN_EMBED=/\.github\.io$/.test(location.hostname);
+const CAN_EMBED=/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname);
 const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const LS="repasa.gh.v1";
 let S={a:{},k:{}};try{S=Object.assign({a:{},k:{}},JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
