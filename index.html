@@ -89,7 +89,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
 .mebar b svg{width:22px;height:22px}
 .mebar span{display:block;font-size:13px;opacity:.82;line-height:1.3}
 .mebar .go{grid-column:1/-1;min-height:48px;border-radius:12px;border:1px solid #fff5;background:#ffffff12;font-weight:700}
-.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:40;background:#fff;color:#111;font:700 15px/1.3 "Space Grotesk",sans-serif;padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px #0007;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-12px);z-index:40;background:#fff;color:#111;font:700 15px/1.3 "Space Grotesk",sans-serif;padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px #0007;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast.gold{background:#e0b84a}
 .ach{position:fixed;inset:0;z-index:30;background:#111;color:#f2f2f2;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
@@ -175,7 +175,20 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
 .ex{font-size:15px;line-height:1.4;padding:8px 2px 0}
 .ex b{color:var(--ok)}.ex b.no{color:var(--bad)}
 .score{font:800 18px var(--tf);text-align:center;padding-top:4px}
+/* El quiz se abre en una hoja desde abajo al pulsar el botón del vídeo */
+.qbtn{width:100%;justify-content:space-between}
+.qbtn.done{background:transparent;color:var(--ink);border-color:var(--ok)}
+.qbtn em{font-style:normal;font-size:14px;opacity:.85;font-weight:700}
+.sheet{position:fixed;inset:0;z-index:25;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet .sh{width:100%;max-width:600px;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;animation:up .28s ease-out}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:currentColor;opacity:.3;margin:2px auto 4px}
+.sheet .shh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sheet h2{font:800 24px/1.1 var(--tf)}
+.sheet .x{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid currentColor;background:none;font-weight:700}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 </style>
+<section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetT"><div class="sh" id="sheetIn"></div></section>
 
 <style>
 .deck{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;overscroll-behavior-x:contain}
@@ -318,6 +331,18 @@ function quizHTML(c,vi,v){
     return `<div class="q" data-ex="${esc(q[2])}" data-right="${esc(q[1][0])}"><p class="p">${qi+1}. ${esc(q[0])}</p>${opts}<div class="exw">${ex}</div></div>`}).join("");
 }
 
+function qState(c,vi){const v=c.vids[vi];let ans=0,ok=0;v.q.forEach((q,qi)=>{const r=S.a[`${c.ed}|${vi}|${qi}`];if(r!==undefined){ans++;if(r===0)ok++}});return{ans,ok,tot:v.q.length}}
+function qBtn(c,vi){const s=qState(c,vi);
+  if(s.ans===s.tot)return `<button type="button" class="btn qbtn done" data-quiz="${vi}">Quiz hecho <em>${s.ok}/${s.tot} aciertos · Repasar</em></button>`;
+  return `<button type="button" class="btn qbtn" data-quiz="${vi}">${s.ans?"Seguir el quiz":"Hacer el quiz"} <em>${s.ans?s.ans+"/":""}${s.tot} preguntas</em></button>`}
+function scoreLine(c,vi){const s=qState(c,vi);return s.ans===s.tot?`<p class="score">Has acertado ${s.ok} de ${s.tot}${s.ok===s.tot?". ¡Perfecto!":""}</p>`:""}
+let sheetBack=null;
+function openQuiz(vi){const c=D[cur],v=c.vids[vi];sheetBack=document.activeElement;
+  const el=document.getElementById("sheetIn");el.className=`sh w${cur}`;el.dataset.vi=vi;
+  el.innerHTML=`<div class="grab" aria-hidden="true"></div><div class="shh"><div><div class="tag"><span class="hi">Quiz</span><span>Vídeo ${vi+1}</span></div><h2 id="sheetT" style="margin-top:8px">¿Lo has pillado?</h2><p class="muted">${esc(v.t)}</p></div><button type="button" class="x" data-close>Cerrar</button></div>${quizHTML(c,vi,v)}<div id="qScore">${scoreLine(c,vi)}</div><button type="button" class="btn" data-close>Volver al vídeo</button>`;
+  const sh=document.getElementById("sheet");sh.hidden=false;el.scrollTop=0;el.querySelector(".x").focus()}
+function closeQuiz(){const sh=document.getElementById("sheet");if(sh.hidden)return;sh.hidden=true;const vi=document.getElementById("sheetIn").dataset.vi;const b=feedEl.querySelector(`[data-quiz="${vi}"]`);if(b){b.outerHTML=qBtn(D[cur],+vi)}const nb=feedEl.querySelector(`[data-quiz="${vi}"]`);(nb||sheetBack)&&(nb||sheetBack).focus()}
+
 function renderCourse(n){
   const c=D[n];cur=n;
   let h=`<section class="card w${n}"><div class="in">
@@ -335,10 +360,7 @@ function renderCourse(n){
      <div class="vid"><div class="frame"><div class="ph">${ART[n]}</div>${thumb}${play}</div></div>
      <h2>${esc(v.t)}</h2>${v.ch?`<p class="ch">${esc(v.ch)}</p>`:""}<p>${esc(v.why)}</p>
      <div class="row"><a class="btn ghost" href="${url}" target="_blank" rel="noopener" data-v="${vi}">Abrir en YouTube</a></div>
-     <p class="muted">Después del vídeo, desliza: hay ${v.q.length} preguntas.</p></div></section>
-    <section class="card w${n}"><div class="in">
-     <div class="tag"><span class="hi">Quiz</span><span>Vídeo ${vi+1}</span></div>
-     <h2>¿Lo has pillado?</h2>${quizHTML(c,vi,v)}</div></section>`});
+     ${qBtn(c,vi)}</div></section>`});
   h+=`<section class="card w${n}" id="deckCard"><div class="in">
    <div class="tag"><span class="hi">Tarjetas</span><span>${c.cards.length} conceptos</span></div>
    <h2>Repasa los conceptos</h2><p class="muted">Toca la tarjeta para darle la vuelta. Marca las que ya te sabes.</p>
@@ -420,7 +442,8 @@ function observe(){io&&io.disconnect();const cards=[...feedEl.children],dots=[..
   io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){const i=cards.indexOf(e.target);dots.forEach((d,j)=>d.classList.toggle("on",j===i))}else if(e.target.querySelector(".frame iframe"))stopAll()}},{root:feedEl,threshold:.55});
   cards.forEach(c=>io.observe(c))}
 
-feedEl.addEventListener("click",e=>{
+const onTap=e=>{
+  const qb=e.target.closest("[data-quiz]");if(qb){openQuiz(+qb.dataset.quiz);return}
   const vv=e.target.closest("[data-v]");if(vv)award(`v|${D[cur].ed}|${vv.dataset.v}`,XP.video);
   const p=e.target.closest("button.play");
   if(p){const id=p.dataset.id;if(!okId(id))return;stopAll();const f=document.createElement("iframe");
@@ -437,13 +460,18 @@ feedEl.addEventListener("click",e=>{
     const d=document.getElementById("deck");if(i<D[cur].cards.length-1)d.children[i+1].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return}
   if(e.target.closest("#reset")){const ed=D[cur].ed;for(const k in S.a)if(k.startsWith(ed+"|"))delete S.a[k];for(const k in S.k)if(k.startsWith(ed+"|"))delete S.k[k];save();renderCourse(cur);return}
   if(e.target.closest("#toTop")){feedEl.scrollTo({top:0,behavior:"smooth"})}
-});
+};
+feedEl.addEventListener("click",onTap);
+document.getElementById("sheet").addEventListener("click",e=>{
+  if(e.target.id==="sheet"||e.target.closest("[data-close]")){closeQuiz();return}
+  onTap(e);if(e.target.closest(".opt")){const vi=+document.getElementById("sheetIn").dataset.vi;document.getElementById("qScore").innerHTML=scoreLine(D[cur],vi)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeQuiz()});
 document.addEventListener("keydown",e=>{if(!cur||!e.target.closest||!e.target.closest("#deckCard"))return;if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();document.querySelector(`[data-nav="${e.key==="ArrowRight"?1:-1}"]`).click()}});
 homeEl.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)location.hash=NAMES[b.dataset.go]});
 document.getElementById("homeBtn").addEventListener("click",()=>{stopAll();location.hash="inicio"});
 document.getElementById("deckBtn").addEventListener("click",()=>{const d=document.getElementById("deckCard");if(d)d.scrollIntoView({behavior:"smooth"})});
 
-function route(){const h=location.hash.slice(1);const n=+Object.keys(NAMES).find(k=>NAMES[k]===h);
+function route(){document.getElementById("sheet").hidden=true;const h=location.hash.slice(1);const n=+Object.keys(NAMES).find(k=>NAMES[k]===h);
   if(n){try{localStorage.setItem(LS+".curso",String(n))}catch(e){}renderCourse(n)}
   else{if(!h){let last=null;try{last=localStorage.getItem(LS+".curso")}catch(e){}if(last&&NAMES[last]){renderCourse(+last);return}}renderHome()}}
 initG();checkBadges(true);paintMe();
