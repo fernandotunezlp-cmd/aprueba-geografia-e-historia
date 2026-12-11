@@ -51,7 +51,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
   <h1>Aprueba</h1>
   <span class="c" id="crumb">Geografía e Historia</span>
   <button type="button" class="me" id="meBtn" aria-label="Tus logros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3 4.5 5 4.5 9.5a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2.2-4.5 0 2 .8 3.2 2 3.4C11.3 7.6 9.6 5.2 12 2z" fill="#ff9f1c"/></svg><span id="meS">0</span><span class="xp" aria-hidden="true">·</span><span class="xp" id="meX">0 XP</span></button>
-  <button type="button" id="deckBtn">Tarjetas</button>
+  <button type="button" id="idxBtn">Índice</button>
   <button type="button" id="homeBtn">Cambiar curso</button>
 </header>
 <nav class="dots" id="dots" aria-hidden="true"></nav>
@@ -136,14 +136,24 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
 <style>
 .keys{display:grid;gap:8px;padding:0;list-style:none}
 .keys li{padding:10px 12px 10px 14px;border-left:4px solid var(--acc);background:var(--soft);border-radius:0 10px 10px 0;font-size:16px}
-.esq{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
-.esq details{border:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;padding:0 12px;background:color-mix(in srgb,var(--bg) 85%,var(--ink) 4%)}
-.esq summary{font:800 17px/1.2 var(--tf);padding:12px 0;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
-.esq summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--acc)}
-.esq details[open] summary::after{content:"–"}
-.esq ul{padding:0 0 12px 18px;font-size:15.5px}.esq li{margin:5px 0}
-.esq li b{color:var(--acc)}
-.w2 .esq li b{color:var(--acc)}
+/* Mapa conceptual: tema en el centro, ramas desplegables y conceptos unidos con líneas */
+.mapa{display:flex;flex-direction:column}
+.mroot{align-self:center;background:var(--acc);color:var(--accInk);font:800 18px/1.2 var(--tf);padding:12px 18px;border-radius:14px;text-align:center;max-width:100%;box-shadow:0 4px 14px #0002}
+.mtree{list-style:none;margin:0;padding:6px 0 0 20px;position:relative}
+.mtree::before{content:"";position:absolute;left:7px;top:0;bottom:24px;border-left:2px solid var(--acc)}
+.mtree>li{position:relative;margin-top:10px}
+.mtree>li::before{content:"";position:absolute;left:-13px;top:23px;width:13px;border-top:2px solid var(--acc)}
+.mtree details{border:2px solid var(--acc);border-radius:12px;background:var(--bg)}
+.mtree summary{font:800 16.5px/1.2 var(--tf);padding:10px 12px;min-height:46px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+.mtree summary::-webkit-details-marker{display:none}
+.mtree summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--acc)}
+.mtree details[open] summary::after{content:"–"}
+.mleaf{list-style:none;margin:0;padding:0 10px 12px 28px;position:relative;display:grid;gap:8px}
+.mleaf::before{content:"";position:absolute;left:15px;top:0;bottom:26px;border-left:2px dashed color-mix(in srgb,var(--acc) 65%,transparent)}
+.mleaf li{position:relative;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:15px;line-height:1.35}
+.mleaf li::before{content:"";position:absolute;left:-13px;top:18px;width:11px;border-top:2px dashed color-mix(in srgb,var(--acc) 65%,transparent)}
+.mleaf li b{color:var(--acc)}
+.w1 .mleaf li b{color:#8a5100}
 .next{font-size:15px;padding:10px 12px;border:1.5px dashed currentColor;border-radius:10px;opacity:.85}
 </style>
 
@@ -187,6 +197,22 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
 .sheet h2{font:800 24px/1.1 var(--tf)}
 .sheet .x{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid currentColor;background:none;font-weight:700}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.pbar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc)}
+.opt.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--bg))}
+.ta{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:10px;padding:10px;resize:vertical}
+.model{padding:12px 14px;border-radius:12px;background:var(--soft);border-left:4px solid var(--ok);font-size:15.5px;line-height:1.4}
+.model b{display:block;margin-bottom:4px}
+.big{font:800 64px/1 var(--tf);text-align:center;color:var(--acc)}
+.btn:disabled{opacity:.45;cursor:default}
+.ixl{display:grid;gap:8px}
+.ix{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:10px 14px;border-radius:12px;border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);background:var(--soft);text-align:left;font-weight:700;font-size:16px;line-height:1.25}
+.ix em{font-style:normal;color:var(--ok);font-size:14px;white-space:nowrap}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti i{position:absolute;top:-20px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+.mebar .cont{min-height:auto;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:3px;border-color:#ff9f1c}
+.mebar .cont small{font-size:13px;color:#ffb44d;font-weight:700}
+.mebar .cont strong{font-size:16px;line-height:1.25}
 </style>
 <section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetT"><div class="sh" id="sheetIn"></div></section>
 
@@ -293,6 +319,67 @@ const D={
    ["¿Cómo se calcula el crecimiento real de una población?",["Crecimiento natural + saldo migratorio","Natalidad + mortalidad","Solo con el saldo migratorio","Densidad × superficie"],"Por eso un país con crecimiento natural negativo puede ganar población gracias a la inmigración."]]}],
  cards:[["Demografía","Ciencia que estudia la población: su tamaño, distribución, estructura y evolución."],["Censo","Recuento de toda la población y sus características. En España lo elabora el INE cada 10 años."],["Padrón municipal","Registro de los vecinos que viven en cada municipio."],["Densidad de población","Habitantes por km². Se calcula: población ÷ superficie."],["Tasa de natalidad","Nacimientos en un año por cada 1.000 habitantes (‰)."],["Tasa de mortalidad","Defunciones en un año por cada 1.000 habitantes (‰)."],["Crecimiento natural","Natalidad − mortalidad. También se llama crecimiento vegetativo."],["Tasa de fecundidad","Número medio de hijos por mujer. El nivel de reemplazo es de unos 2,1."],["Esperanza de vida","Años que se espera que viva de media una persona al nacer."],["Mortalidad infantil","Niños que mueren antes de cumplir un año, por cada 1.000 nacidos."],["Saldo migratorio","Inmigrantes − emigrantes."],["Crecimiento real","Crecimiento natural + saldo migratorio."],["Transición demográfica","Paso de natalidad y mortalidad altas a natalidad y mortalidad bajas."],["Explosión demográfica","Crecimiento muy rápido porque baja la mortalidad y la natalidad sigue alta."],["Pirámide progresiva","Base ancha y cima estrecha: población joven y natalidad alta."],["Pirámide regresiva","Base estrecha: natalidad baja y población envejecida. Ej.: España."],["Envejecimiento","Aumento del porcentaje de personas mayores de 65 años."]]}
 };
+/* ======== BANCO DEL SIMULACRO DE EXAMEN (no se muestra en la página) ========
+   t: tipo test [pregunta, [correcta, incorrecta, incorrecta, incorrecta], explicación]
+   s: preguntas cortas [pregunta, respuesta modelo]
+   Cada simulacro saca 10 de tipo test (7 puntos) y 3 cortas (3 puntos). Se cambia junto con el tema. */
+D[1].ex={t:[
+ ["¿Qué es la latitud?",["La distancia de un lugar al ecuador, medida en grados","La altura de un lugar sobre el nivel del mar","La distancia al meridiano de Greenwich","La temperatura media de un lugar"],"La latitud se mide en grados norte o sur. Cuanto más lejos del ecuador, más frío suele hacer."],
+ ["¿Qué zona climática está entre los trópicos y los círculos polares?",["Las zonas templadas","La zona cálida","Las zonas frías","La zona ecuatorial"],"Hay dos zonas templadas, una en cada hemisferio."],
+ ["¿En qué bioma hay más biodiversidad?",["La selva","La tundra","El desierto","La taiga"],"El calor y la lluvia de todo el año permiten muchísimas especies de plantas y animales."],
+ ["¿Qué vegetación es típica de la tundra?",["Musgos y líquenes","Encinas y alcornoques","Baobabs y acacias","Palmeras"],"El suelo helado (permafrost) solo permite plantas pequeñas."],
+ ["El bosque caducifolio está formado por árboles como…",["Hayas y robles","Pinos y abetos","Encinas y alcornoques","Cactus"],"Son árboles que pierden la hoja en otoño."],
+ ["¿Qué bioma natural ocupa gran parte de la península ibérica?",["El bosque mediterráneo","La taiga","La sabana","La tundra"],"Encinas, alcornoques y matorral son su paisaje natural."],
+ ["¿Cómo son los veranos en el clima mediterráneo?",["Secos y calurosos","Frescos y lluviosos","Muy fríos","Con lluvia casi todos los días"],"Por eso los árboles mediterráneos tienen hojas duras que pierden poca agua."],
+ ["¿Qué ocurre con la temperatura al subir una montaña?",["Baja","Sube","No cambia","Sube solo en invierno"],"Por eso la vegetación cambia por pisos según la altitud."],
+ ["¿Dónde se encuentra la taiga?",["En Canadá, Escandinavia y Siberia","En la Amazonía","En el Sáhara","En el centro de África"],"Es el gran bosque de coníferas del norte del planeta."],
+ ["¿Qué árbol es típico de la sabana?",["El baobab","La haya","El abeto","El alcornoque"],"El baobab y la acacia aguantan la estación seca."],
+ ["¿Cuál de estas es una amenaza humana para la selva?",["La deforestación","El permafrost","La latitud","Los pisos de vegetación"],"Se talan árboles para obtener madera, cultivar o criar ganado."],
+ ["¿Por qué en el desierto hay tanta diferencia de temperatura entre el día y la noche?",["Hay pocas nubes y poca humedad que guarden el calor","Porque llueve mucho","Porque está cerca de los polos","Porque hay muchos árboles"],"Sin nubes, el calor del día se escapa rápido por la noche."]],
+ s:[
+ ["Define bioma.","Es una gran zona de la Tierra con un clima parecido y una vegetación y una fauna adaptadas a ese clima."],
+ ["Nombra los tres biomas de la zona cálida.","La selva, la sabana y el desierto."],
+ ["Explica qué son los pisos de vegetación.","En las montañas la vegetación cambia con la altitud porque al subir baja la temperatura: bosque abajo, prados arriba y nieve en las cumbres."],
+ ["¿En qué se diferencian el bosque caducifolio y el bosque mediterráneo?","El caducifolio tiene clima templado y lluvioso, y sus árboles (haya, roble) pierden la hoja en otoño. El mediterráneo tiene veranos secos y calurosos, y sus árboles (encina, alcornoque) son de hoja perenne."],
+ ["Cita dos formas en que el ser humano transforma los biomas.","Por ejemplo: la deforestación de la selva, los incendios forestales o el avance del desierto."]]};
+D[2].ex={t:[
+ ["¿Qué eran los missi dominici?",["Inspectores del emperador que vigilaban a condes y marqueses","Monjes que copiaban libros","Guerreros vikingos","Campesinos libres"],"Iban en parejas, normalmente un noble y un obispo."],
+ ["¿Qué pueblos protagonizaron las invasiones de los siglos IX y X?",["Vikingos, musulmanes y magiares","Romanos, griegos y fenicios","Visigodos y suevos","Mongoles y turcos"],"Los vikingos llegaban por el norte, los musulmanes por el sur y los magiares por el este."],
+ ["¿En qué ceremonia entregaba el señor el feudo a su vasallo?",["La investidura","La coronación","La cruzada","El concilio"],"Primero el homenaje (juramento de fidelidad) y después la investidura."],
+ ["¿Qué estamento formaban «los que rezan»?",["El clero","La nobleza","Los campesinos","La burguesía"],"La nobleza era «los que luchan» y los campesinos «los que trabajan»."],
+ ["¿Qué era un siervo?",["Un campesino no libre que no podía dejar el feudo sin permiso del señor","Un noble con muchas tierras","Un monje de un monasterio","Un comerciante de la ciudad"],"Los siervos estaban atados a la tierra del señor."],
+ ["¿Qué era el diezmo?",["La décima parte de la cosecha que se pagaba a la Iglesia","El pago por usar el molino del señor","Una renta que se pagaba al rey","Las tierras de uso común"],"Lo pagaban los campesinos al clero."],
+ ["¿Qué eran las prestaciones o corveas?",["Días de trabajo gratis en la reserva del señor","Impuestos que cobraba el rey","Pagos a la Iglesia","Fiestas de la aldea"],"Los campesinos trabajaban sin cobrar las tierras del señor."],
+ ["¿Para qué servía el barbecho?",["Para dejar descansar una parte de la tierra y que no se agotara","Para regar los campos","Para guardar el grano","Para criar caballos"],"Cada año se dejaba sin sembrar una parte de las tierras."],
+ ["¿Cómo era el poder del rey en la monarquía feudal?",["Limitado, porque dependía de sus vasallos","Absoluto, sin ningún límite","No existía ningún rey","Lo elegían los campesinos"],"El rey era el señor más importante, pero necesitaba la ayuda de los nobles."],
+ ["¿Qué eran las tierras comunales?",["Bosques y pastos que usaban todos los campesinos","Las tierras del rey","Las tierras de la Iglesia","Las tierras del castillo"],"De ellas sacaban leña, caza y pasto para el ganado."],
+ ["¿Por qué la población buscó la protección de los nobles?",["Por la inseguridad que causaron las invasiones","Porque el comercio era muy rico","Porque los nobles pagaban sueldos","Para poder viajar más"],"A cambio de protección, muchos campesinos quedaron bajo el poder de un señor."],
+ ["¿Qué fue el renacimiento carolingio?",["Un impulso de la cultura con escuelas y monasterios","Una vuelta a los dioses antiguos","Una revuelta de campesinos","Una guerra contra Bizancio"],"Carlomagno impulsó el estudio y la copia de libros."]],
+ s:[
+ ["¿Qué es el feudalismo?","Es un sistema político, económico y social basado en el feudo y en las relaciones de vasallaje entre señores y vasallos."],
+ ["Explica las obligaciones del señor y del vasallo.","El vasallo debía fidelidad, ayuda militar (auxilium) y consejo (consilium). El señor le entregaba un feudo y le daba protección."],
+ ["Nombra las partes de un feudo.","La reserva señorial (con el castillo), los mansos y las tierras comunales."],
+ ["¿Cuáles eran los estamentos de la sociedad feudal?","Privilegiados: la nobleza y el clero. No privilegiados: los campesinos, que podían ser libres o siervos."],
+ ["¿Por qué se dividió el Imperio carolingio?","Tras la muerte de Carlomagno y de su hijo, sus nietos se repartieron el imperio en el Tratado de Verdún (843). Las nuevas invasiones debilitaron aún más el poder del emperador."]]};
+D[3].ex={t:[
+ ["¿Qué organismo elabora el censo de población en España?",["El Instituto Nacional de Estadística (INE)","Cada ayuntamiento","El Registro Civil","La Seguridad Social"],"El padrón, en cambio, lo lleva cada ayuntamiento."],
+ ["¿Qué documento recoge a los vecinos de cada municipio?",["El padrón municipal","El censo agrario","El Registro Civil","El catastro"],"Te empadronas en el municipio donde vives."],
+ ["¿Qué recoge el Registro Civil?",["Nacimientos, matrimonios y defunciones","Los vecinos de cada calle","Los impuestos","Las viviendas vacías"],"Es la fuente del movimiento natural de la población."],
+ ["¿Cómo se expresa la tasa de natalidad?",["Por cada 1.000 habitantes (‰)","En porcentaje (%)","En habitantes por km²","En años"],"Igual que la tasa de mortalidad."],
+ ["¿Qué es la esperanza de vida?",["Los años que se espera que viva de media una persona al nacer","La edad de la persona más mayor","La edad de jubilación","Los años que lleva un país existiendo"],"En España es de las más altas del mundo."],
+ ["¿Qué es la mortalidad infantil?",["Los niños que mueren antes de cumplir un año, por cada 1.000 nacidos","Las muertes de menores de 18 años","Los niños que nacen en un año","Las muertes en los hospitales"],"Es un buen indicador del desarrollo de un país."],
+ ["¿Qué es el saldo migratorio?",["Inmigrantes menos emigrantes","Nacimientos menos defunciones","Habitantes entre superficie","Hijos por mujer"],"Si llegan más personas de las que se van, es positivo."],
+ ["¿Cuál de estas zonas es un gran foco de población?",["Asia oriental y meridional","El Sáhara","La Antártida","La Amazonía"],"China e India concentran una gran parte de la población mundial."],
+ ["¿Por qué viven pocas personas en los desiertos y las zonas polares?",["Porque sus condiciones naturales son muy difíciles","Porque está prohibido vivir allí","Porque allí no se puede usar el móvil","Porque son zonas muy pequeñas"],"El clima extremo y la falta de agua dificultan la vida."],
+ ["¿Qué forma tiene una pirámide estancada?",["Forma de campana","Base muy ancha y cima estrecha","Base estrecha y cima muy ancha","Forma de triángulo perfecto"],"La natalidad ha bajado y los grupos de edad son parecidos."],
+ ["¿Qué es el envejecimiento de la población?",["El aumento del porcentaje de personas mayores de 65 años","El aumento de los nacimientos","La bajada de la esperanza de vida","La llegada de muchos jóvenes"],"Ocurre cuando la natalidad es baja y la esperanza de vida alta."],
+ ["Un país con crecimiento natural negativo puede ganar población si…",["Llegan más inmigrantes de los que se van","Aumenta la mortalidad","Baja la natalidad","Se van más emigrantes"],"Es lo que ha pasado en España en los últimos años."]],
+ s:[
+ ["¿Qué estudia la demografía?","Estudia la población: cuántos somos, dónde vivimos, cómo es su estructura y cómo evoluciona."],
+ ["Calcula la densidad de un país con 1.000.000 de habitantes y 50.000 km².","1.000.000 ÷ 50.000 = 20 habitantes por km²."],
+ ["Explica las tres fases de la transición demográfica.","Régimen antiguo: natalidad y mortalidad altas, crecimiento lento. Transición: baja la mortalidad y la natalidad sigue alta, explosión demográfica. Régimen moderno: las dos bajas, crecimiento casi nulo y envejecimiento."],
+ ["¿Qué diferencia hay entre emigración e inmigración?","Emigración es salir del lugar donde vives para ir a vivir a otro. Inmigración es llegar a un lugar para vivir en él."],
+ ["Describe la pirámide de población de España.","Es regresiva: base estrecha por la baja natalidad y parte alta ancha por la alta esperanza de vida. La población está envejecida."]]};
 const NAMES={1:"eso-1",2:"eso-2",3:"eso-3"};
 const ART={
 1:'<svg viewBox="0 0 200 140"><path d="M0 140 60 50l28 40 30-55 82 105z" fill="#1d3325"/><path d="m60 50 12 18-12-6-10 8zM118 35l14 26-14-8-12 10z" fill="#f2eedf"/><circle cx="160" cy="30" r="16" fill="#b86d06"/><path d="M20 140v-24l-10 10 10-26 10 26-10-10" fill="#2e7d46" stroke="#2e7d46" stroke-width="3"/></svg>',
@@ -305,9 +392,10 @@ const CAN_EMBED=/^https?:$/.test(location.protocol)&&!/claude/i.test(location.ho
 const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const LS="repasa.gh.v1";
 let S={a:{},k:{}};try{S=Object.assign({a:{},k:{}},JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
+S.fx=S.fx||{};S.x=S.x||{};S.e=S.e||{};
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 const feedEl=document.getElementById("feed"),homeEl=document.getElementById("home"),dotsEl=document.getElementById("dots"),topEl=document.getElementById("top");
-let cur=null,io=null;
+let cur=null,io=null,resumeAt=null;
 
 /* orden de respuestas mezclado pero estable */
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
@@ -338,30 +426,43 @@ function qBtn(c,vi){const s=qState(c,vi);
 function scoreLine(c,vi){const s=qState(c,vi);return s.ans===s.tot?`<p class="score">Has acertado ${s.ok} de ${s.tot}${s.ok===s.tot?". ¡Perfecto!":""}</p>`:""}
 let sheetBack=null;
 function openQuiz(vi){const c=D[cur],v=c.vids[vi];sheetBack=document.activeElement;
-  const el=document.getElementById("sheetIn");el.className=`sh w${cur}`;el.dataset.vi=vi;
+  const el=document.getElementById("sheetIn");el.className=`sh w${cur}`;el.dataset.vi=vi;el.dataset.mode="quiz";
   el.innerHTML=`<div class="grab" aria-hidden="true"></div><div class="shh"><div><div class="tag"><span class="hi">Quiz</span><span>Vídeo ${vi+1}</span></div><h2 id="sheetT" style="margin-top:8px">¿Lo has pillado?</h2><p class="muted">${esc(v.t)}</p></div><button type="button" class="x" data-close>Cerrar</button></div>${quizHTML(c,vi,v)}<div id="qScore">${scoreLine(c,vi)}</div><button type="button" class="btn" data-close>Volver al vídeo</button>`;
   const sh=document.getElementById("sheet");sh.hidden=false;el.scrollTop=0;el.querySelector(".x").focus()}
-function closeQuiz(){const sh=document.getElementById("sheet");if(sh.hidden)return;sh.hidden=true;const vi=document.getElementById("sheetIn").dataset.vi;const b=feedEl.querySelector(`[data-quiz="${vi}"]`);if(b){b.outerHTML=qBtn(D[cur],+vi)}const nb=feedEl.querySelector(`[data-quiz="${vi}"]`);(nb||sheetBack)&&(nb||sheetBack).focus()}
+function closeQuiz(){const sh=document.getElementById("sheet");if(sh.hidden)return;sh.hidden=true;const el=document.getElementById("sheetIn");let nb=null;
+  if(el.dataset.mode==="quiz"){const vi=el.dataset.vi,b=feedEl.querySelector(`[data-quiz="${vi}"]`);if(b)b.outerHTML=qBtn(D[cur],+vi);nb=feedEl.querySelector(`[data-quiz="${vi}"]`)}
+  if(cur){paintStats();paintTest()}const f=nb||sheetBack;if(f&&f.focus&&document.contains(f))f.focus()}
 
 function renderCourse(n){
   const c=D[n];cur=n;
-  let h=`<section class="card w${n}"><div class="in">
+  let h=`<section class="card w${n}" data-lbl="Resumen y mapa conceptual"><div class="in">
    <div class="tag"><span class="hi">${esc(c.curso)}</span><span>Resumen del tema</span></div>
    <h2>${esc(c.tema)}</h2><p class="muted">${esc(c.sub)}</p>
    <h3>Ideas clave</h3><ul class="keys">${c.keys.map(k=>`<li>${esc(k)}</li>`).join("")}</ul>
-   <h3>Esquema</h3><div class="esq">${c.esq.map((g,i)=>`<details${i===0?" open":""}><summary>${esc(g[0])}</summary><ul>${g[1].map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}</div>
+   <h3>Mapa conceptual</h3><p class="muted">Toca cada rama para abrirla.</p>
+   <div class="mapa"><div class="mroot">${esc(c.tema)}</div><ul class="mtree">${c.esq.map(g=>`<li><details><summary>${esc(g[0])}</summary><ul class="mleaf">${g[1].map(x=>`<li>${x}</li>`).join("")}</ul></details></li>`).join("")}</ul></div>
+   <div class="row"><button type="button" class="btn ghost" data-mapall>Abrir todas las ramas</button></div>
    ${c.next?`<p class="next">${esc(c.next)}</p>`:""}
+   <div class="row"><button type="button" class="btn" data-exam>Simulacro de examen</button><button type="button" class="btn ghost" data-fails>Mis fallos <span class="fn"></span></button></div>
    <p class="muted">Desliza hacia arriba para empezar con los vídeos.</p></div></section>`;
   c.vids.forEach((v,vi)=>{if(!okId(v.id))return;const url=`https://www.youtube.com/watch?v=${v.id}`;
     const thumb=CAN_EMBED?`<img loading="lazy" alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg">`:"";
     const play=CAN_EMBED?`<button class="play" type="button" data-id="${v.id}" data-v="${vi}" aria-label="Reproducir el vídeo"><span>${PLAY}</span></button>`:`<a class="play" href="${url}" target="_blank" rel="noopener" data-v="${vi}" aria-label="Ver el vídeo en YouTube"><span>${PLAY}</span></a><span class="yt">Se abre en YouTube</span>`;
-    h+=`<section class="card w${n}"><div class="in">
+    h+=`<section class="card w${n}" data-vi="${vi}" data-lbl="${esc(`Vídeo ${vi+1}: ${v.t}`)}"><div class="in">
      <div class="tag"><span class="hi">Vídeo ${vi+1} de ${c.vids.length}</span><span>${esc(c.curso)}</span>${v.long?"<span>Explicación larga</span>":""}</div>
      <div class="vid"><div class="frame"><div class="ph">${ART[n]}</div>${thumb}${play}</div></div>
      <h2>${esc(v.t)}</h2>${v.ch?`<p class="ch">${esc(v.ch)}</p>`:""}<p>${esc(v.why)}</p>
      <div class="row"><a class="btn ghost" href="${url}" target="_blank" rel="noopener" data-v="${vi}">Abrir en YouTube</a></div>
      ${qBtn(c,vi)}</div></section>`});
-  h+=`<section class="card w${n}" id="deckCard"><div class="in">
+  h+=`<section class="card w${n}" id="testCard" data-lbl="Ponte a prueba: simulacro y fallos"><div class="in">
+   <div class="tag"><span class="hi">Ponte a prueba</span><span>${esc(c.curso)}</span></div>
+   <h2>¿Listo para el examen?</h2>
+   <p>El simulacro tiene 10 preguntas tipo test y 3 preguntas cortas, distintas de las de los quizzes. Al final te da una nota sobre 10.</p>
+   <div class="stats" id="testInfo"></div>
+   <button type="button" class="btn" data-exam>Hacer un simulacro</button>
+   <button type="button" class="btn ghost" data-fails>Repasar mis fallos <span class="fn"></span></button>
+   <p class="muted">En «Mis fallos» vuelven las preguntas que has fallado en los quizzes y en el simulacro hasta que las aciertes.</p></div></section>`;
+  h+=`<section class="card w${n}" id="deckCard" data-lbl="Tarjetas de repaso"><div class="in">
    <div class="tag"><span class="hi">Tarjetas</span><span>${c.cards.length} conceptos</span></div>
    <h2>Repasa los conceptos</h2><p class="muted">Toca la tarjeta para darle la vuelta. Marca las que ya te sabes.</p>
    <div class="deck" id="deck">${c.cards.map((x,i)=>`<div class="fc" data-i="${i}"><button type="button" class="flip" aria-label="Dar la vuelta: ${esc(x[0])}"><span class="face fr"><small>${i+1} / ${c.cards.length}</small><b>${esc(x[0])}</b><small>Toca para ver la respuesta</small></span><span class="face bk"><small>${esc(x[0])}</small>${esc(x[1])}</span></button></div>`).join("")}</div>
@@ -374,16 +475,20 @@ function renderCourse(n){
   topEl.className="top";document.getElementById("crumb").textContent=`${c.curso} · ${c.tema}`;
   document.documentElement.style.setProperty("--dot",n===1?"#b86d06":n===2?"#e0b84a":"#e8473b");
   dotsEl.innerHTML=[...feedEl.children].map(()=>"<i></i>").join("");
-  observe();paintDeck();paintStats();
+  observe();paintDeck();paintStats();paintTest();
+  if(resumeAt!=null){const s=feedEl.children[resumeAt];resumeAt=null;if(s)s.scrollIntoView()}
 }
 
 function deckIndex(){const d=document.getElementById("deck");return d?Math.round(d.scrollLeft/Math.max(1,d.clientWidth+12)):0}
 function paintDeck(){const c=D[cur];document.querySelectorAll(".fc").forEach(f=>{const i=+f.dataset.i,k=S.k[`${c.ed}|${i}`];let t=f.querySelector(".known");if(k&&!t){t=document.createElement("span");t.className="known";t.textContent="Me la sé";f.querySelector(".fr").appendChild(t)}else if(!k&&t)t.remove()});
   const s=stats(cur);document.getElementById("cnt").textContent=`Te sabes ${s.known} de ${s.cards} tarjetas`}
-function paintStats(){const s=stats(cur);document.getElementById("stats").innerHTML=`<div><b>${s.ok}/${s.tot}</b><span>aciertos en los quizzes</span></div><div><b>${s.known}/${s.cards}</b><span>tarjetas que ya te sabes</span></div>`}
+function paintStats(){const s=stats(cur),e=S.e[D[cur].ed];document.getElementById("stats").innerHTML=`<div><b>${s.ok}/${s.tot}</b><span>aciertos en los quizzes</span></div><div><b>${s.known}/${s.cards}</b><span>tarjetas que ya te sabes</span></div><div><b>${e?nota(e.best):"–"}</b><span>mejor nota en el simulacro</span></div><div><b>${fails(cur).length}</b><span>fallos por repasar</span></div>`}
+function paintTest(){const e=S.e[D[cur].ed],f=fails(cur).length;const ti=document.getElementById("testInfo");
+  if(ti)ti.innerHTML=`<div><b>${e?nota(e.best):"–"}</b><span>tu mejor nota</span></div><div><b>${e?e.n:0}</b><span>simulacros hechos</span></div>`;
+  document.querySelectorAll(".fn").forEach(x=>x.textContent=f?`(${f})`:"")}
 
 /* ======== GAMIFICACIÓN: puntos, racha e insignias (solo en este móvil) ======== */
-const XP={ok:10,try:2,card:5,video:5};
+const XP={ok:10,try:2,card:5,video:5,fix:3,exam:20};
 const FLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3 4.5 5 4.5 9.5a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2.2-4.5 0 2 .8 3.2 2 3.4C11.3 7.6 9.6 5.2 12 2z" fill="#ff9f1c"/></svg>';
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z" fill="#4da3ff"/></svg>';
 const medal=c=>`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 3h7l4 13h-8zM26 3h7l-3 13h-8z" fill="${c}" opacity=".55"/><circle cx="24" cy="30" r="14" fill="${c}"/><path d="m24 21.5 2.6 5.3 5.8.7-4.3 4 1.2 5.8L24 34.4l-5.3 2.9 1.2-5.8-4.3-4 5.8-.7z" fill="#111" opacity=".3"/></svg>`;
@@ -407,42 +512,129 @@ function badges(){const L=[
   {id:"video3",n:"Cinéfilo",d:"Abre 3 vídeos.",t:()=>videosSeen()>=3,c:"#e8473b"},
   {id:"s3",n:"Racha de 3 días",d:"Estudia 3 días seguidos.",t:()=>streak()>=3,c:"#ff9f1c"},
   {id:"s7",n:"Racha de 7 días",d:"Estudia 7 días seguidos.",t:()=>streak()>=7,c:"#ff9f1c"},
-  {id:"xp500",n:"500 XP",d:"Consigue 500 puntos en total.",t:()=>S.g.xp>=500,c:"#b98cff"}];
+  {id:"xp500",n:"500 XP",d:"Consigue 500 puntos en total.",t:()=>S.g.xp>=500,c:"#b98cff"},
+  {id:"exam5",n:"Simulacro aprobado",d:"Saca un 5 o más en un simulacro de examen.",t:()=>Object.values(S.e).some(e=>e.best>=5),c:"#2e9d5a"},
+  {id:"exam9",n:"Sobresaliente",d:"Saca un 9 o más en un simulacro de examen.",t:()=>Object.values(S.e).some(e=>e.best>=9),c:"#e0b84a"}];
   [1,2,3].forEach(n=>{const c=D[n];L.push({id:"dom|"+c.ed,n:"Dominas: "+c.tema,d:`${c.curso}: responde todo el tema con un 80 % de aciertos y sábete el 80 % de las tarjetas.`,c:"#e0b84a",
     t:()=>{const s=stats(n);return s.ans===s.tot&&s.ok>=.8*s.tot&&s.known>=.8*s.cards}})});
   return L}
 let toastT=null;const toastQ=[];
-function toast(msg,gold){toastQ.push([msg,gold]);if(!toastT)nextToast()}
+function toast(msg,gold,pts){const l=toastQ[toastQ.length-1];if(pts&&l&&l[2]){l[2]+=pts;l[0]=`+${l[2]} XP`;return}if(gold&&toastQ.length>3)toastQ.splice(0,toastQ.length-3);toastQ.push([msg,gold,pts]);if(!toastT)nextToast()}
 function nextToast(){const el=document.getElementById("toast"),m=toastQ.shift();if(!m){toastT=null;return}
   el.textContent=m[0];el.className="toast on"+(m[1]?" gold":"");toastT=setTimeout(()=>{el.className="toast";toastT=setTimeout(nextToast,260)},m[1]?2600:1300)}
-function checkBadges(silent){badges().forEach(b=>{if(!S.g.b[b.id]&&b.t()){S.g.b[b.id]={n:b.n,at:dk(new Date())};if(!silent)toast("Insignia nueva: "+b.n,true)}});save()}
+function checkBadges(silent){let nw=false;badges().forEach(b=>{if(!S.g.b[b.id]&&b.t()){S.g.b[b.id]={n:b.n,at:dk(new Date())};if(!silent){toast("Insignia nueva: "+b.n,true);nw=true}}});save();if(nw)confetti()}
 function award(id,pts){if(S.g.got[id])return;const before=studiedToday(),s0=streak();S.g.got[id]=1;S.g.xp+=pts;const t=dk(new Date());S.g.days[t]=(S.g.days[t]||0)+pts;save();
-  toast(`+${pts} XP`);if(!before&&streak()>s0&&streak()>1)toast(`Racha de ${streak()} días`,true);checkBadges();paintMe()}
+  toast(`+${pts} XP`,false,pts);if(!before&&streak()>s0&&streak()>1)toast(`Racha de ${streak()} días`,true);checkBadges();paintMe()}
 function paintMe(){const st=streak(),all=badges(),got=Object.keys(S.g.b).length;
   document.getElementById("meS").textContent=st;document.getElementById("meX").textContent=S.g.xp+" XP";
   document.getElementById("meBtn").setAttribute("aria-label",`Tus logros: racha de ${st} días y ${S.g.xp} puntos`);
   const hint=st===0?"Estudia hoy para empezarla":studiedToday()?"¡Hoy ya has estudiado!":"Estudia hoy para no perderla";
-  document.getElementById("meBar").innerHTML=`<div class="t"><b>${FLAME}${st}</b><span>${st===1?"día":"días"} de racha · ${hint}</span></div><div class="t"><b>${STAR}${S.g.xp}</b><span>puntos (XP)</span></div><button type="button" class="go" id="achOpen">Mis insignias · ${got} de ${Math.max(got,all.length)}</button>`}
+  let cont="";const P=S.pos;
+  if(P&&D[P.n]&&P.lbl){const c=D[P.n],f=fails(P.n).length,e=S.e[c.ed];
+    const reto=f?`repasa tus ${f} fallos`:!e?"haz tu primer simulacro de examen":e.best<9?`supera tu nota del simulacro (${nota(e.best)})`:"márcate 5 tarjetas más como «Me la sé»";
+    cont=`<button type="button" class="go cont" data-cont><small>Sigue donde lo dejaste</small><strong>${esc(c.curso)} · ${esc(P.lbl)}</strong><span>Reto de hoy: ${esc(reto)}</span></button>`}
+  document.getElementById("meBar").innerHTML=cont+`<div class="t"><b>${FLAME}${st}</b><span>${st===1?"día":"días"} de racha · ${hint}</span></div><div class="t"><b>${STAR}${S.g.xp}</b><span>puntos (XP)</span></div><button type="button" class="go" id="achOpen">Mis insignias · ${got} de ${Math.max(got,all.length)}</button>`}
 let achBack=null;
 function openAch(){achBack=document.activeElement;const all=badges(),done=Object.keys(S.g.b);
   const old=done.filter(id=>!all.some(b=>b.id===id)).map(id=>({id,n:S.g.b[id].n,d:"De un tema anterior.",c:"#e0b84a"}));
   const list=[...all.filter(b=>S.g.b[b.id]),...old,...all.filter(b=>!S.g.b[b.id])];
   document.getElementById("achB").innerHTML=`<div class="mebar" style="padding:0;background:none"><div class="t"><b>${FLAME}${streak()}</b><span>días de racha</span></div><div class="t"><b>${STAR}${S.g.xp}</b><span>puntos (XP)</span></div></div>
    <div><h3>Insignias (${done.length})</h3><div class="bgs">${list.map(b=>`<div class="bg${S.g.b[b.id]?"":" off"}">${medal(b.c)}<b>${esc(b.n)}</b><small>${S.g.b[b.id]?"Conseguida":esc(b.d)}</small></div>`).join("")}</div></div>
-   <div><h3>Cómo se ganan puntos</h3><p class="note">Respuesta correcta: ${XP.ok} XP · Respuesta fallada: ${XP.try} XP · Tarjeta que te sabes: ${XP.card} XP · Abrir un vídeo: ${XP.video} XP. Cada pregunta, tarjeta o vídeo da puntos solo la primera vez. La racha sube cada día que haces al menos una actividad.</p></div>`;
+   <div><h3>Cómo se ganan puntos</h3><p class="note">Respuesta correcta: ${XP.ok} XP · Respuesta fallada: ${XP.try} XP · Tarjeta que te sabes: ${XP.card} XP · Abrir un vídeo: ${XP.video} XP · Fallo corregido: ${XP.fix} XP · Simulacro: ${XP.exam} XP (uno al día por curso). Cada pregunta, tarjeta o vídeo da puntos solo la primera vez. La racha sube cada día que haces al menos una actividad.</p></div>`;
   const a=document.getElementById("ach");a.hidden=false;a.scrollTop=0;document.getElementById("achX").focus()}
 function closeAch(){document.getElementById("ach").hidden=true;if(achBack&&achBack.focus)achBack.focus()}
 document.getElementById("meBtn").addEventListener("click",openAch);
 document.getElementById("achX").addEventListener("click",closeAch);
-homeEl.addEventListener("click",e=>{if(e.target.closest("#achOpen"))openAch()});
+homeEl.addEventListener("click",e=>{if(e.target.closest("#achOpen"))openAch();if(e.target.closest("[data-cont]")&&S.pos){resumeAt=S.pos.i;location.hash=NAMES[S.pos.n]}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("ach").hidden)closeAch()});
+
+/* ======== ESTUDIO: simulacro de examen, repasar mis fallos, índice y confeti ======== */
+let X=null,R=null;
+const nota=v=>(Math.round(v*10)/10).toLocaleString("es-ES");
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const head=(tag,sub,title)=>`<div class="shh"><div><div class="tag"><span class="hi">${tag}</span>${sub?`<span>${sub}</span>`:""}</div><h2 id="sheetT" style="margin-top:8px">${title}</h2></div><button type="button" class="x" data-close>Cerrar</button></div>`;
+const pbar=(i,n)=>`<div class="pbar" aria-hidden="true"><i style="width:${Math.round(100*i/n)}%"></i></div>`;
+function showSheet(mode,html){const sh=document.getElementById("sheet"),el=document.getElementById("sheetIn"),first=sh.hidden;if(first)sheetBack=document.activeElement;
+  el.className=`sh w${cur}`;el.dataset.mode=mode;el.innerHTML=`<div class="grab" aria-hidden="true"></div>`+html;sh.hidden=false;el.scrollTop=0;
+  const f=first?el.querySelector(".x"):el.querySelector("textarea:not([readonly]),[data-xnext]:not([disabled]),[data-fnext],.btn:not([data-close])");if(f)f.focus({preventScroll:true})}
+function confetti(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const w=document.createElement("div");w.className="confetti";w.setAttribute("aria-hidden","true");
+  const C=["#ff9f1c","#4da3ff","#e0b84a","#e8473b","#2e9d5a","#b98cff"];let h="";
+  for(let i=0;i<90;i++)h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${C[i%6]};width:${(6+Math.random()*6).toFixed(0)}px;height:${(8+Math.random()*8).toFixed(0)}px;animation-delay:${(Math.random()*.4).toFixed(2)}s;animation-duration:${(1.6+Math.random()*1.3).toFixed(2)}s;--dx:${((Math.random()*2-1)*140).toFixed(0)}px;--r:${(Math.random()*900).toFixed(0)}deg"></i>`;
+  w.innerHTML=h;document.body.appendChild(w);setTimeout(()=>w.remove(),3400)}
+
+function fails(n){const c=D[n],L=[];
+  c.vids.forEach((v,vi)=>v.q.forEach((q,qi)=>{const k=`${c.ed}|${vi}|${qi}`,r=S.a[k];if(r!==undefined&&r!==0&&!S.fx[k])L.push({k,t:"q",q})}));
+  if(c.ex){c.ex.t.forEach((q,i)=>{const k=`${c.ed}|t|${i}`;if(S.x[k])L.push({k,t:"q",q,x:1})});c.ex.s.forEach((q,i)=>{const k=`${c.ed}|s|${i}`;if(S.x[k])L.push({k,t:"s",q,x:1})})}
+  return L}
+function fixFail(f){if(f.x)delete S.x[f.k];else S.fx[f.k]=1;save();award("f|"+f.k,XP.fix)}
+
+function startExam(){const c=D[cur];if(!c.ex)return;
+  X={items:[...shuf([...c.ex.t.keys()]).slice(0,10).map(i=>({t:"t",i})),...shuf([...c.ex.s.keys()]).slice(0,3).map(i=>({t:"s",i}))],i:0,ans:[],txt:[],shown:[],saved:false};renderExam()}
+function renderExam(){const c=D[cur],N=X.items.length;if(X.i>=N)return examEnd();
+  const it=X.items[X.i];let h=head("Simulacro",`Pregunta ${X.i+1} de ${N}`,it.t==="t"?"Tipo test":"Pregunta corta")+pbar(X.i,N);
+  if(it.t==="t"){const q=c.ex.t[it.i],a=X.ans[X.i];
+    h+=`<div class="q"><p class="p">${esc(q[0])}</p>${order(q[0],q[1].length).map((oi,pos)=>`<button type="button" class="opt${a===oi?" sel":""}" data-xo="${oi}" aria-pressed="${a===oi}"><i>${"ABCD"[pos]}</i><span>${esc(q[1][oi])}</span></button>`).join("")}</div>
+    <button type="button" class="btn" data-xnext ${a===undefined?"disabled":""}>${X.i===N-1?"Terminar y ver mi nota":"Siguiente"}</button>`}
+  else{const q=c.ex.s[it.i];
+    h+=`<div class="q"><p class="p">${esc(q[0])}</p><label class="muted" for="xTxt">Escribe tu respuesta</label><textarea id="xTxt" class="ta" rows="4" ${X.shown[X.i]?"readonly":""}>${esc(X.txt[X.i]||"")}</textarea></div>`+
+    (X.shown[X.i]?`<div class="model"><b>Respuesta modelo</b>${esc(q[1])}</div><p class="muted">Compárala con la tuya y sé sincero:</p><div class="row"><button type="button" class="btn" data-xself="2">La tenía bien</button><button type="button" class="btn ghost" data-xself="1">A medias</button><button type="button" class="btn ghost" data-xself="0">No la sabía</button></div>`
+     :`<button type="button" class="btn" data-xshow>Ver la respuesta modelo</button>`)}
+  showSheet("exam",h)}
+function examEnd(){const c=D[cur];let t=0,s=0;const wrong=[];
+  X.items.forEach((it,k)=>{const a=X.ans[k];
+    if(it.t==="t"){const key=`${c.ed}|t|${it.i}`;if(a===0){t++;delete S.x[key]}else{S.x[key]=1;wrong.push(c.ex.t[it.i])}}
+    else{const key=`${c.ed}|s|${it.i}`;s+=a===2?1:a===1?.5:0;if(a===2)delete S.x[key];else S.x[key]=1}});
+  const nt=X.items.filter(i=>i.t==="t").length,ns=X.items.length-nt,g=t*7/nt+s*3/ns;
+  if(!X.saved){X.saved=true;const e=S.e[c.ed]||{best:0,n:0};S.e[c.ed]={best:Math.max(e.best,g),last:g,n:(e.n||0)+1};save();award(`e|${c.ed}|${dk(new Date())}`,XP.exam);if(g>=5)confetti();checkBadges()}
+  const msg=g>=9?"¡Sobresaliente!":g>=7?"¡Notable!":g>=5?"¡Aprobado!":"Todavía no. Repasa tus fallos y vuelve a intentarlo.";
+  showSheet("exam",head("Simulacro","Resultado","Tu nota")+`<p class="big">${nota(g)}</p><p class="score">${msg}</p>
+   <div class="stats"><div><b>${t}/${nt}</b><span>tipo test (${nota(t*7/nt)} de 7 puntos)</span></div><div><b>${nota(s)}/${ns}</b><span>preguntas cortas (${nota(s*3/ns)} de 3 puntos)</span></div></div>
+   ${wrong.length?`<h3>Revisa estas</h3>${wrong.map(q=>`<div class="model"><b>${esc(q[0])}</b>Respuesta: ${esc(q[1][0])}. ${esc(q[2])}</div>`).join("")}`:""}
+   <div class="row"><button type="button" class="btn" data-gofails>Repasar mis fallos</button><button type="button" class="btn ghost" data-xagain>Otro simulacro</button></div>`)}
+
+function startFails(){R={list:fails(cur),i:0,fixed:0,pick:null,shown:false,txt:""};renderFails()}
+function renderFails(){const N=R.list.length;
+  if(!N){showSheet("fails",head("Mis fallos","","¡No tienes fallos pendientes!")+`<p>Cuando falles una pregunta de un quiz o del simulacro, aparecerá aquí para que la vuelvas a intentar.</p><button type="button" class="btn" data-close>Volver</button>`);return}
+  if(R.i>=N){const left=fails(cur).length;if(!left&&R.fixed)confetti();
+    showSheet("fails",head("Mis fallos","Terminado",`Has corregido ${R.fixed} de ${N}`)+`<p>${left?`Te quedan ${left} por repasar. Vuelve a intentarlo más tarde: repetir ayuda a recordar.`:"¡Ya no te queda ningún fallo pendiente!"}</p><div class="row">${left?`<button type="button" class="btn" data-gofails>Otra vuelta</button>`:""}<button type="button" class="btn ghost" data-close>Volver</button></div>`);return}
+  const f=R.list[R.i];let h=head("Mis fallos",`${R.i+1} de ${N}`,f.x?"Del simulacro":"De los quizzes")+pbar(R.i,N);
+  if(f.t==="q"){const q=f.q,p=R.pick;
+    h+=`<div class="q"><p class="p">${esc(q[0])}</p>${order(q[0],q[1].length).map((oi,pos)=>{let cls="";if(p!==null){if(oi===0)cls=" ok";else if(oi===p)cls=" bad"}return `<button type="button" class="opt${cls}" data-fo="${oi}" ${p!==null?"disabled":""}><i>${"ABCD"[pos]}</i><span>${esc(q[1][oi])}</span></button>`}).join("")}
+    ${p!==null?`<p class="ex">${p===0?"<b>¡Ahora sí!</b>":'<b class="no">Todavía no.</b> La respuesta es: '+esc(q[1][0])+"."} ${esc(q[2])}</p>`:""}</div>${p!==null?`<button type="button" class="btn" data-fnext>Siguiente</button>`:""}`}
+  else{const q=f.q;
+    h+=`<div class="q"><p class="p">${esc(q[0])}</p><label class="muted" for="fTxt">Escribe tu respuesta</label><textarea id="fTxt" class="ta" rows="4" ${R.shown?"readonly":""}>${esc(R.txt)}</textarea></div>`+
+    (R.shown?`<div class="model"><b>Respuesta modelo</b>${esc(q[1])}</div><div class="row"><button type="button" class="btn" data-fself="1">Ahora me la sé</button><button type="button" class="btn ghost" data-fself="0">Todavía no</button></div>`
+     :`<button type="button" class="btn" data-fshow>Ver la respuesta modelo</button>`)}
+  showSheet("fails",h)}
+
+function openIdx(){const c=D[cur];
+  const items=[...feedEl.children].map((s,i)=>{let st="";if(s.dataset.vi!==undefined){const q=qState(c,+s.dataset.vi);if(q.ans===q.tot)st=`<em>Quiz ${q.ok}/${q.tot}</em>`}
+    return `<button type="button" class="ix" data-goto="${i}"><span>${esc(s.dataset.lbl||"")}</span>${st}</button>`}).join("");
+  showSheet("idx",head("Índice",esc(c.curso),esc(c.tema))+`<div class="ixl">${items}</div>`)}
+
+function handleSheet(e){const t=e.target;
+  const xo=t.closest("[data-xo]");if(xo){X.ans[X.i]=+xo.dataset.xo;renderExam();return true}
+  if(t.closest("[data-xnext]")){if(X.ans[X.i]!==undefined){X.i++;renderExam()}return true}
+  if(t.closest("[data-xshow]")){X.txt[X.i]=(document.getElementById("xTxt")||{}).value||"";X.shown[X.i]=1;renderExam();return true}
+  const xs=t.closest("[data-xself]");if(xs){X.ans[X.i]=+xs.dataset.xself;X.i++;renderExam();return true}
+  if(t.closest("[data-xagain]")){startExam();return true}
+  if(t.closest("[data-gofails]")){startFails();return true}
+  const fo=t.closest("[data-fo]");if(fo){if(R.pick===null){R.pick=+fo.dataset.fo;if(R.pick===0){fixFail(R.list[R.i]);R.fixed++}renderFails()}return true}
+  if(t.closest("[data-fnext]")){R.i++;R.pick=null;renderFails();return true}
+  if(t.closest("[data-fshow]")){R.txt=(document.getElementById("fTxt")||{}).value||"";R.shown=true;renderFails();return true}
+  const fs=t.closest("[data-fself]");if(fs){if(fs.dataset.fself==="1"){fixFail(R.list[R.i]);R.fixed++}R.i++;R.shown=false;R.txt="";renderFails();return true}
+  const go=t.closest("[data-goto]");if(go){closeQuiz();const s=feedEl.children[+go.dataset.goto];if(s)s.scrollIntoView({behavior:"smooth"});return true}
+  return false}
 
 function stopAll(){feedEl.querySelectorAll(".frame iframe").forEach(f=>{const fr=f.parentElement;f.remove();const b=fr.querySelector("button.play");if(b)b.hidden=false})}
 function observe(){io&&io.disconnect();const cards=[...feedEl.children],dots=[...dotsEl.children];
-  io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){const i=cards.indexOf(e.target);dots.forEach((d,j)=>d.classList.toggle("on",j===i))}else if(e.target.querySelector(".frame iframe"))stopAll()}},{root:feedEl,threshold:.55});
+  io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){const i=cards.indexOf(e.target);dots.forEach((d,j)=>d.classList.toggle("on",j===i));if(cur){S.pos={n:cur,i,lbl:e.target.dataset.lbl||""};save()}}else if(e.target.querySelector(".frame iframe"))stopAll()}},{root:feedEl,threshold:.55});
   cards.forEach(c=>io.observe(c))}
 
 const onTap=e=>{
+  if(e.target.closest("[data-exam]")){startExam();return}
+  if(e.target.closest("[data-fails]")){startFails();return}
+  const ma=e.target.closest("[data-mapall]");if(ma){const ds=[...feedEl.querySelectorAll(".mtree details")],open=!ds.every(d=>d.open);ds.forEach(d=>d.open=open);ma.textContent=open?"Cerrar todas las ramas":"Abrir todas las ramas";return}
   const qb=e.target.closest("[data-quiz]");if(qb){openQuiz(+qb.dataset.quiz);return}
   const vv=e.target.closest("[data-v]");if(vv)award(`v|${D[cur].ed}|${vv.dataset.v}`,XP.video);
   const p=e.target.closest("button.play");
@@ -458,22 +650,26 @@ const onTap=e=>{
   const nv=e.target.closest("[data-nav]");if(nv){const d=document.getElementById("deck"),i=Math.max(0,Math.min(D[cur].cards.length-1,deckIndex()+ +nv.dataset.nav));d.children[i].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return}
   const mk=e.target.closest("[data-mark]");if(mk){const i=deckIndex(),k=`${D[cur].ed}|${i}`;if(mk.dataset.mark==="1")S.k[k]=1;else delete S.k[k];save();paintDeck();paintStats();if(mk.dataset.mark==="1")award("c|"+k,XP.card);
     const d=document.getElementById("deck");if(i<D[cur].cards.length-1)d.children[i+1].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return}
-  if(e.target.closest("#reset")){const ed=D[cur].ed;for(const k in S.a)if(k.startsWith(ed+"|"))delete S.a[k];for(const k in S.k)if(k.startsWith(ed+"|"))delete S.k[k];save();renderCourse(cur);return}
+  if(e.target.closest("#reset")){const ed=D[cur].ed;for(const o of [S.a,S.k,S.fx,S.x])for(const k in o)if(k.startsWith(ed+"|"))delete o[k];delete S.e[ed];save();renderCourse(cur);return}
   if(e.target.closest("#toTop")){feedEl.scrollTo({top:0,behavior:"smooth"})}
 };
 feedEl.addEventListener("click",onTap);
 document.getElementById("sheet").addEventListener("click",e=>{
   if(e.target.id==="sheet"||e.target.closest("[data-close]")){closeQuiz();return}
-  onTap(e);if(e.target.closest(".opt")){const vi=+document.getElementById("sheetIn").dataset.vi;document.getElementById("qScore").innerHTML=scoreLine(D[cur],vi)}});
+  if(handleSheet(e))return;
+  const el=document.getElementById("sheetIn");
+  if(el.dataset.mode==="quiz"&&e.target.closest(".opt")){const vi=+el.dataset.vi,before=qState(D[cur],vi);onTap(e);const s=qState(D[cur],vi);
+    document.getElementById("qScore").innerHTML=scoreLine(D[cur],vi);if(before.ans<s.tot&&s.ans===s.tot&&s.ok===s.tot)confetti();paintTest();return}
+  onTap(e)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeQuiz()});
 document.addEventListener("keydown",e=>{if(!cur||!e.target.closest||!e.target.closest("#deckCard"))return;if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();document.querySelector(`[data-nav="${e.key==="ArrowRight"?1:-1}"]`).click()}});
 homeEl.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)location.hash=NAMES[b.dataset.go]});
 document.getElementById("homeBtn").addEventListener("click",()=>{stopAll();location.hash="inicio"});
-document.getElementById("deckBtn").addEventListener("click",()=>{const d=document.getElementById("deckCard");if(d)d.scrollIntoView({behavior:"smooth"})});
+document.getElementById("idxBtn").addEventListener("click",()=>{if(cur)openIdx()});
 
 function route(){document.getElementById("sheet").hidden=true;const h=location.hash.slice(1);const n=+Object.keys(NAMES).find(k=>NAMES[k]===h);
   if(n){try{localStorage.setItem(LS+".curso",String(n))}catch(e){}renderCourse(n)}
-  else{if(!h){let last=null;try{last=localStorage.getItem(LS+".curso")}catch(e){}if(last&&NAMES[last]){renderCourse(+last);return}}renderHome()}}
+  else{if(!h){let last=null;try{last=localStorage.getItem(LS+".curso")}catch(e){}if(last&&NAMES[last]){if(S.pos&&S.pos.n==last)resumeAt=S.pos.i;renderCourse(+last);return}}renderHome()}}
 initG();checkBadges(true);paintMe();
 window.addEventListener("hashchange",route);route();
 }
