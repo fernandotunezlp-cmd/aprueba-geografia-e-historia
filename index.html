@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aprueba Geografía e Historia</title>
-<meta name="claude:search" content="App de estudio tipo feed para alumnos de 1º, 2º y 3º de ESO de Geografía e Historia. Se elige el curso y se desliza en vertical por un resumen del tema, vídeos explicativos, un quiz tras cada vídeo y un mazo de tarjetas de repaso. Cada curso tiene su propio estilo: cuaderno de expedición, manuscrito medieval e infografía de datos.">
+<meta name="claude:search" content="App de estudio tipo feed para alumnos de 1º, 2º y 3º de ESO de Geografía e Historia. Se elige el curso y se desliza en vertical por un resumen del tema, vídeos explicativos, un quiz tras cada vídeo y un mazo de tarjetas de repaso, con puntos, racha diaria e insignias guardados solo en el móvil. Cada curso tiene su propio estilo: cuaderno de expedición, manuscrito medieval e infografía de datos.">
 <meta name="theme-color" content="#111111">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -40,6 +40,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
 .top .c{flex:1;font-size:14px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top button{min-height:40px;padding:0 13px;border-radius:20px;border:1px solid #fff6;background:#0007;backdrop-filter:blur(6px);font-size:14px;font-weight:700;white-space:nowrap}
 .top.athome button{display:none}
+.top .me{display:inline-flex;align-items:center;gap:5px;padding:0 10px}
+.top .me svg{width:16px;height:16px;flex:none}
+@media (max-width:430px){.top .c{display:none}.top{justify-content:flex-end}.top h1{margin-right:auto}.top button{padding:0 10px}.top .me .xp{display:none}}
 .top:not(.athome){background:#111c;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .dots{position:fixed;right:5px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;gap:5px}
 .dots i{width:5px;height:5px;border-radius:50%;background:#8888}.dots i.on{background:var(--dot,#fff);height:14px;border-radius:3px}
@@ -47,6 +50,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
 <header class="top athome" id="top">
   <h1>Aprueba</h1>
   <span class="c" id="crumb">Geografía e Historia</span>
+  <button type="button" class="me" id="meBtn" aria-label="Tus logros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3 4.5 5 4.5 9.5a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2.2-4.5 0 2 .8 3.2 2 3.4C11.3 7.6 9.6 5.2 12 2z" fill="#ff9f1c"/></svg><span id="meS">0</span><span class="xp" aria-hidden="true">·</span><span class="xp" id="meX">0 XP</span></button>
   <button type="button" id="deckBtn">Tarjetas</button>
   <button type="button" id="homeBtn">Cambiar curso</button>
 </header>
@@ -73,8 +77,43 @@ button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2p
 </style>
 <section class="home" id="home" aria-label="Elige tu curso">
   <div class="hello"><h2>¿De qué curso eres?</h2><p>Vídeos del tema que estamos dando, un quiz después de cada uno y tarjetas para repasar. Tu progreso se guarda solo en este móvil.</p></div>
+  <div class="mebar" id="meBar"></div>
   <div id="picks" style="display:contents"></div>
 </section>
+
+<style>
+/* GAMIFICACIÓN: puntos (XP), racha diaria e insignias. Todo se guarda solo en el móvil. */
+.mebar{background:#111;padding:0 20px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mebar .t{background:#1d1d1d;border:1px solid #2e2e2e;border-radius:14px;padding:10px 12px}
+.mebar b{display:flex;align-items:center;gap:6px;font:700 24px/1.1 "Space Grotesk",sans-serif}
+.mebar b svg{width:22px;height:22px}
+.mebar span{display:block;font-size:13px;opacity:.82;line-height:1.3}
+.mebar .go{grid-column:1/-1;min-height:48px;border-radius:12px;border:1px solid #fff5;background:#ffffff12;font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:40;background:#fff;color:#111;font:700 15px/1.3 "Space Grotesk",sans-serif;padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px #0007;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.gold{background:#e0b84a}
+.ach{position:fixed;inset:0;z-index:30;background:#111;color:#f2f2f2;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+.ach[hidden]{display:none}
+.ach .hd,.ach .bd{max-width:560px;margin:0 auto}
+.ach .hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ach h2{font:700 28px/1.1 "Space Grotesk",sans-serif}
+.ach h3{font:700 18px "Space Grotesk",sans-serif;margin-bottom:8px}
+.ach .x{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #fff6;background:none;font-weight:700}
+.ach .bd{display:grid;gap:22px;margin-top:16px}
+.ach .note{font-size:14px;opacity:.8}
+.bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.bg{background:#1d1d1d;border:1px solid #2e2e2e;border-radius:14px;padding:12px 10px;text-align:center}
+.bg svg{width:50px;height:50px}
+.bg b{display:block;font-size:15px;line-height:1.2;margin-top:6px}
+.bg small{display:block;font-size:13px;opacity:.8;margin-top:4px;line-height:1.3}
+.bg.off svg{filter:grayscale(1);opacity:.35}
+.bg.off b{opacity:.7}
+</style>
+<section class="ach" id="ach" hidden role="dialog" aria-modal="true" aria-labelledby="achT">
+  <div class="hd"><h2 id="achT">Tus logros</h2><button type="button" class="x" id="achX">Cerrar</button></div>
+  <div class="bd" id="achB"></div>
+</section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <style>
 .feed{position:fixed;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain}
@@ -267,6 +306,7 @@ function stats(n){const c=D[n];let tot=0,ans=0,ok=0;c.vids.forEach((v,vi)=>v.q.f
 function renderHome(){
   document.getElementById("picks").innerHTML=[1,2,3].map(n=>{const c=D[n],s=stats(n),pct=Math.round(100*(s.ans+s.known)/(s.tot+s.cards));
     return `<button type="button" class="pick w${n}" data-go="${n}">${ART[n]}<span class="tx"><small>${esc(c.curso)}</small><b>${esc(c.tema)}</b><span>${s.ans}/${s.tot} preguntas · ${s.known}/${s.cards} tarjetas</span><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span></span></button>`}).join("");
+  if(S.g)paintMe();
   feedEl.hidden=true;homeEl.hidden=false;dotsEl.innerHTML="";topEl.className="top athome";document.getElementById("crumb").textContent="Geografía e Historia";cur=null;
 }
 
@@ -289,12 +329,12 @@ function renderCourse(n){
    <p class="muted">Desliza hacia arriba para empezar con los vídeos.</p></div></section>`;
   c.vids.forEach((v,vi)=>{if(!okId(v.id))return;const url=`https://www.youtube.com/watch?v=${v.id}`;
     const thumb=CAN_EMBED?`<img loading="lazy" alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg">`:"";
-    const play=CAN_EMBED?`<button class="play" type="button" data-id="${v.id}" aria-label="Reproducir el vídeo"><span>${PLAY}</span></button>`:`<a class="play" href="${url}" target="_blank" rel="noopener" aria-label="Ver el vídeo en YouTube"><span>${PLAY}</span></a><span class="yt">Se abre en YouTube</span>`;
+    const play=CAN_EMBED?`<button class="play" type="button" data-id="${v.id}" data-v="${vi}" aria-label="Reproducir el vídeo"><span>${PLAY}</span></button>`:`<a class="play" href="${url}" target="_blank" rel="noopener" data-v="${vi}" aria-label="Ver el vídeo en YouTube"><span>${PLAY}</span></a><span class="yt">Se abre en YouTube</span>`;
     h+=`<section class="card w${n}"><div class="in">
      <div class="tag"><span class="hi">Vídeo ${vi+1} de ${c.vids.length}</span><span>${esc(c.curso)}</span>${v.long?"<span>Explicación larga</span>":""}</div>
      <div class="vid"><div class="frame"><div class="ph">${ART[n]}</div>${thumb}${play}</div></div>
      <h2>${esc(v.t)}</h2>${v.ch?`<p class="ch">${esc(v.ch)}</p>`:""}<p>${esc(v.why)}</p>
-     <div class="row"><a class="btn ghost" href="${url}" target="_blank" rel="noopener">Abrir en YouTube</a></div>
+     <div class="row"><a class="btn ghost" href="${url}" target="_blank" rel="noopener" data-v="${vi}">Abrir en YouTube</a></div>
      <p class="muted">Después del vídeo, desliza: hay ${v.q.length} preguntas.</p></div></section>
     <section class="card w${n}"><div class="in">
      <div class="tag"><span class="hi">Quiz</span><span>Vídeo ${vi+1}</span></div>
@@ -320,24 +360,80 @@ function paintDeck(){const c=D[cur];document.querySelectorAll(".fc").forEach(f=>
   const s=stats(cur);document.getElementById("cnt").textContent=`Te sabes ${s.known} de ${s.cards} tarjetas`}
 function paintStats(){const s=stats(cur);document.getElementById("stats").innerHTML=`<div><b>${s.ok}/${s.tot}</b><span>aciertos en los quizzes</span></div><div><b>${s.known}/${s.cards}</b><span>tarjetas que ya te sabes</span></div>`}
 
+/* ======== GAMIFICACIÓN: puntos, racha e insignias (solo en este móvil) ======== */
+const XP={ok:10,try:2,card:5,video:5};
+const FLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3 4.5 5 4.5 9.5a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2.2-4.5 0 2 .8 3.2 2 3.4C11.3 7.6 9.6 5.2 12 2z" fill="#ff9f1c"/></svg>';
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z" fill="#4da3ff"/></svg>';
+const medal=c=>`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 3h7l4 13h-8zM26 3h7l-3 13h-8z" fill="${c}" opacity=".55"/><circle cx="24" cy="30" r="14" fill="${c}"/><path d="m24 21.5 2.6 5.3 5.8.7-4.3 4 1.2 5.8L24 34.4l-5.3 2.9 1.2-5.8-4.3-4 5.8-.7z" fill="#111" opacity=".3"/></svg>`;
+const dk=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function initG(){if(S.g&&typeof S.g.xp==="number")return;let xp=0;const got={};
+  for(const k in S.a){got["q|"+k]=1;xp+=S.a[k]===0?XP.ok:XP.try}
+  for(const k in S.k){got["c|"+k]=1;xp+=XP.card}
+  S.g={xp,days:{},got,b:{}};save()}
+function streak(){const d=new Date(),days=S.g.days;if(!days[dk(d)]){d.setDate(d.getDate()-1);if(!days[dk(d)])return 0}
+  let n=0;while(days[dk(d)]){n++;d.setDate(d.getDate()-1)}return n}
+const studiedToday=()=>!!S.g.days[dk(new Date())];
+const countOk=()=>Object.values(S.a).filter(r=>r===0).length;
+const videosSeen=()=>Object.keys(S.g.got).filter(k=>k.startsWith("v|")).length;
+function anyPerfect(){return[1,2,3].some(n=>{const c=D[n];return c.vids.some((v,vi)=>v.q.every((q,qi)=>S.a[`${c.ed}|${vi}|${qi}`]===0))})}
+function badges(){const L=[
+  {id:"first",n:"Primer acierto",d:"Acierta tu primera pregunta.",t:()=>countOk()>=1,c:"#4da3ff"},
+  {id:"perfect",n:"Quiz perfecto",d:"Acierta todas las preguntas de un vídeo.",t:anyPerfect,c:"#e0b84a"},
+  {id:"ok25",n:"25 aciertos",d:"Suma 25 respuestas correctas.",t:()=>countOk()>=25,c:"#4da3ff"},
+  {id:"ok100",n:"100 aciertos",d:"Suma 100 respuestas correctas.",t:()=>countOk()>=100,c:"#7fd3ff"},
+  {id:"cards10",n:"Coleccionista",d:"Márcate 10 tarjetas como «Me la sé».",t:()=>Object.keys(S.k).length>=10,c:"#2e9d5a"},
+  {id:"video3",n:"Cinéfilo",d:"Abre 3 vídeos.",t:()=>videosSeen()>=3,c:"#e8473b"},
+  {id:"s3",n:"Racha de 3 días",d:"Estudia 3 días seguidos.",t:()=>streak()>=3,c:"#ff9f1c"},
+  {id:"s7",n:"Racha de 7 días",d:"Estudia 7 días seguidos.",t:()=>streak()>=7,c:"#ff9f1c"},
+  {id:"xp500",n:"500 XP",d:"Consigue 500 puntos en total.",t:()=>S.g.xp>=500,c:"#b98cff"}];
+  [1,2,3].forEach(n=>{const c=D[n];L.push({id:"dom|"+c.ed,n:"Dominas: "+c.tema,d:`${c.curso}: responde todo el tema con un 80 % de aciertos y sábete el 80 % de las tarjetas.`,c:"#e0b84a",
+    t:()=>{const s=stats(n);return s.ans===s.tot&&s.ok>=.8*s.tot&&s.known>=.8*s.cards}})});
+  return L}
+let toastT=null;const toastQ=[];
+function toast(msg,gold){toastQ.push([msg,gold]);if(!toastT)nextToast()}
+function nextToast(){const el=document.getElementById("toast"),m=toastQ.shift();if(!m){toastT=null;return}
+  el.textContent=m[0];el.className="toast on"+(m[1]?" gold":"");toastT=setTimeout(()=>{el.className="toast";toastT=setTimeout(nextToast,260)},m[1]?2600:1300)}
+function checkBadges(silent){badges().forEach(b=>{if(!S.g.b[b.id]&&b.t()){S.g.b[b.id]={n:b.n,at:dk(new Date())};if(!silent)toast("Insignia nueva: "+b.n,true)}});save()}
+function award(id,pts){if(S.g.got[id])return;const before=studiedToday(),s0=streak();S.g.got[id]=1;S.g.xp+=pts;const t=dk(new Date());S.g.days[t]=(S.g.days[t]||0)+pts;save();
+  toast(`+${pts} XP`);if(!before&&streak()>s0&&streak()>1)toast(`Racha de ${streak()} días`,true);checkBadges();paintMe()}
+function paintMe(){const st=streak(),all=badges(),got=Object.keys(S.g.b).length;
+  document.getElementById("meS").textContent=st;document.getElementById("meX").textContent=S.g.xp+" XP";
+  document.getElementById("meBtn").setAttribute("aria-label",`Tus logros: racha de ${st} días y ${S.g.xp} puntos`);
+  const hint=st===0?"Estudia hoy para empezarla":studiedToday()?"¡Hoy ya has estudiado!":"Estudia hoy para no perderla";
+  document.getElementById("meBar").innerHTML=`<div class="t"><b>${FLAME}${st}</b><span>${st===1?"día":"días"} de racha · ${hint}</span></div><div class="t"><b>${STAR}${S.g.xp}</b><span>puntos (XP)</span></div><button type="button" class="go" id="achOpen">Mis insignias · ${got} de ${Math.max(got,all.length)}</button>`}
+let achBack=null;
+function openAch(){achBack=document.activeElement;const all=badges(),done=Object.keys(S.g.b);
+  const old=done.filter(id=>!all.some(b=>b.id===id)).map(id=>({id,n:S.g.b[id].n,d:"De un tema anterior.",c:"#e0b84a"}));
+  const list=[...all.filter(b=>S.g.b[b.id]),...old,...all.filter(b=>!S.g.b[b.id])];
+  document.getElementById("achB").innerHTML=`<div class="mebar" style="padding:0;background:none"><div class="t"><b>${FLAME}${streak()}</b><span>días de racha</span></div><div class="t"><b>${STAR}${S.g.xp}</b><span>puntos (XP)</span></div></div>
+   <div><h3>Insignias (${done.length})</h3><div class="bgs">${list.map(b=>`<div class="bg${S.g.b[b.id]?"":" off"}">${medal(b.c)}<b>${esc(b.n)}</b><small>${S.g.b[b.id]?"Conseguida":esc(b.d)}</small></div>`).join("")}</div></div>
+   <div><h3>Cómo se ganan puntos</h3><p class="note">Respuesta correcta: ${XP.ok} XP · Respuesta fallada: ${XP.try} XP · Tarjeta que te sabes: ${XP.card} XP · Abrir un vídeo: ${XP.video} XP. Cada pregunta, tarjeta o vídeo da puntos solo la primera vez. La racha sube cada día que haces al menos una actividad.</p></div>`;
+  const a=document.getElementById("ach");a.hidden=false;a.scrollTop=0;document.getElementById("achX").focus()}
+function closeAch(){document.getElementById("ach").hidden=true;if(achBack&&achBack.focus)achBack.focus()}
+document.getElementById("meBtn").addEventListener("click",openAch);
+document.getElementById("achX").addEventListener("click",closeAch);
+homeEl.addEventListener("click",e=>{if(e.target.closest("#achOpen"))openAch()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("ach").hidden)closeAch()});
+
 function stopAll(){feedEl.querySelectorAll(".frame iframe").forEach(f=>{const fr=f.parentElement;f.remove();const b=fr.querySelector("button.play");if(b)b.hidden=false})}
 function observe(){io&&io.disconnect();const cards=[...feedEl.children],dots=[...dotsEl.children];
   io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){const i=cards.indexOf(e.target);dots.forEach((d,j)=>d.classList.toggle("on",j===i))}else if(e.target.querySelector(".frame iframe"))stopAll()}},{root:feedEl,threshold:.55});
   cards.forEach(c=>io.observe(c))}
 
 feedEl.addEventListener("click",e=>{
+  const vv=e.target.closest("[data-v]");if(vv)award(`v|${D[cur].ed}|${vv.dataset.v}`,XP.video);
   const p=e.target.closest("button.play");
   if(p){const id=p.dataset.id;if(!okId(id))return;stopAll();const f=document.createElement("iframe");
     f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;f.title="Vídeo";
     p.hidden=true;p.parentElement.appendChild(f);return}
   const o=e.target.closest(".opt");
-  if(o&&!o.disabled){const key=o.dataset.k,oi=+o.dataset.o,q=o.closest(".q");S.a[key]=oi;save();
+  if(o&&!o.disabled){const key=o.dataset.k,oi=+o.dataset.o,q=o.closest(".q");S.a[key]=oi;save();award("q|"+key,oi===0?XP.ok:XP.try);
     q.querySelectorAll(".opt").forEach(b=>{b.disabled=true;const bi=+b.dataset.o;if(bi===0)b.classList.add("ok");else if(bi===oi)b.classList.add("bad")});
     const ex=document.createElement("p");ex.className="ex";ex.innerHTML=(oi===0?"<b>¡Correcto!</b> ":'<b class="no">Casi.</b> La respuesta es: '+esc(q.dataset.right)+". ")+esc(q.dataset.ex);
     q.querySelector(".exw").appendChild(ex);paintStats();return}
   const fl=e.target.closest(".flip");if(fl){fl.parentElement.classList.toggle("on");return}
   const nv=e.target.closest("[data-nav]");if(nv){const d=document.getElementById("deck"),i=Math.max(0,Math.min(D[cur].cards.length-1,deckIndex()+ +nv.dataset.nav));d.children[i].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return}
-  const mk=e.target.closest("[data-mark]");if(mk){const i=deckIndex(),k=`${D[cur].ed}|${i}`;if(mk.dataset.mark==="1")S.k[k]=1;else delete S.k[k];save();paintDeck();paintStats();
+  const mk=e.target.closest("[data-mark]");if(mk){const i=deckIndex(),k=`${D[cur].ed}|${i}`;if(mk.dataset.mark==="1")S.k[k]=1;else delete S.k[k];save();paintDeck();paintStats();if(mk.dataset.mark==="1")award("c|"+k,XP.card);
     const d=document.getElementById("deck");if(i<D[cur].cards.length-1)d.children[i+1].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return}
   if(e.target.closest("#reset")){const ed=D[cur].ed;for(const k in S.a)if(k.startsWith(ed+"|"))delete S.a[k];for(const k in S.k)if(k.startsWith(ed+"|"))delete S.k[k];save();renderCourse(cur);return}
   if(e.target.closest("#toTop")){feedEl.scrollTo({top:0,behavior:"smooth"})}
@@ -350,6 +446,7 @@ document.getElementById("deckBtn").addEventListener("click",()=>{const d=documen
 function route(){const h=location.hash.slice(1);const n=+Object.keys(NAMES).find(k=>NAMES[k]===h);
   if(n){try{localStorage.setItem(LS+".curso",String(n))}catch(e){}renderCourse(n)}
   else{if(!h){let last=null;try{last=localStorage.getItem(LS+".curso")}catch(e){}if(last&&NAMES[last]){renderCourse(+last);return}}renderHome()}}
+initG();checkBadges(true);paintMe();
 window.addEventListener("hashchange",route);route();
 }
 </script>
