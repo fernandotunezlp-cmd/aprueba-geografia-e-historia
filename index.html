@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aprueba Geografía e Historia</title>
+<meta name="claude:search" content="App de estudio tipo feed para alumnos de 1º, 2º y 3º de ESO de Geografía e Historia. Se elige el curso y se desliza en vertical por un resumen del tema, vídeos explicativos, un quiz tras cada vídeo y un mazo de tarjetas de repaso. Cada curso tiene su propio estilo: cuaderno de expedición, manuscrito medieval e infografía de datos.">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aprueba GH">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bitter:wght@600;800&family=Cinzel:wght@600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un compañero de estudio cercano y claro para alumnos de 12 a 15 años.
+   IDEA: el mismo feed vertical de "Mi Feed", pero cada curso es un objeto de su materia:
+   1º = cuaderno de expedición con curvas de nivel; 2º = manuscrito iluminado azul y oro; 3º = infografía de censo.
+   PICTURE: el vídeo o la pregunta llenan cada pantalla; el inicio son tres bandas, una por curso.
+   COLOUR/TYPE: cada mundo con sus tres colores; títulos Bitter / Cinzel / Space Grotesk, texto Atkinson Hyperlegible (muy legible). */
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%;background:#111;color:#f2f2f2;font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}a{color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #4da3ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.w1{--bg:#f2eedf;--ink:#1d3325;--acc:#b86d06;--accInk:#fff;--soft:#e2e4cf;--ok:#2e7d46;--bad:#b3392f;--tf:"Bitter",Georgia,serif}
+.w2{--bg:#16214a;--ink:#f3ead2;--acc:#e0b84a;--accInk:#16214a;--soft:#22306a;--ok:#7fd19a;--bad:#ff8a80;--tf:"Cinzel",Georgia,serif}
+.w3{--bg:#fbfaf8;--ink:#15171c;--acc:#e8473b;--accInk:#fff;--soft:#eeece8;--ok:#21804a;--bad:#c0362c;--tf:"Space Grotesk",system-ui,sans-serif}
+.w1,.w2,.w3{background:var(--bg);color:var(--ink)}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:fixed;inset:0 0 auto 0;z-index:10;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:linear-gradient(#000b,#0000);color:#fff}
+.top h1{font:700 19px "Space Grotesk",sans-serif;letter-spacing:.01em}
+.top .c{flex:1;font-size:14px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top button{min-height:40px;padding:0 13px;border-radius:20px;border:1px solid #fff6;background:#0007;backdrop-filter:blur(6px);font-size:14px;font-weight:700;white-space:nowrap}
+.top.athome button{display:none}
+.top:not(.athome){background:#111c;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.dots{position:fixed;right:5px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;gap:5px}
+.dots i{width:5px;height:5px;border-radius:50%;background:#8888}.dots i.on{background:var(--dot,#fff);height:14px;border-radius:3px}
+</style>
+<header class="top athome" id="top">
+  <h1>Aprueba</h1>
+  <span class="c" id="crumb">Geografía e Historia</span>
+  <button type="button" id="deckBtn">Tarjetas</button>
+  <button type="button" id="homeBtn">Cambiar curso</button>
+</header>
+<nav class="dots" id="dots" aria-hidden="true"></nav>
+
+<style>
+.home{position:fixed;inset:0;display:grid;grid-template-rows:auto repeat(3,minmax(0,1fr));overflow-y:auto}
+.home[hidden]{display:none}
+.hello{background:#111;padding:calc(62px + env(safe-area-inset-top)) 20px 14px}
+.hello h2{font:700 clamp(28px,7vw,40px)/1.05 "Space Grotesk",sans-serif;text-wrap:balance}
+.hello p{opacity:.8;margin-top:6px;max-width:46ch;font-size:16px}
+.pick{position:relative;display:flex;align-items:flex-end;gap:14px;padding:18px 20px;border:0;text-align:left;overflow:hidden;min-height:150px;width:100%}
+.pick svg{position:absolute;right:-10px;bottom:-8px;width:min(46%,220px);height:auto;opacity:.9}
+.pick .tx{position:relative;max-width:62%}
+.pick small{display:block;font-weight:700;font-size:14px;color:var(--acc)}
+.pick b{display:block;font:800 clamp(24px,6.4vw,34px)/1.05 var(--tf);text-wrap:balance}
+.pick span{display:block;font-size:14px;opacity:.85;margin-top:4px}
+.pick .bar{height:6px;border-radius:3px;background:var(--soft);margin-top:10px;width:160px;max-width:100%;overflow:hidden}
+.pick .bar i{display:block;height:100%;background:var(--acc)}
+.w1.pick::before,.w1.card::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 18% 28%,#0000 0 26px,#1d332514 26px 27px),repeating-radial-gradient(circle at 92% 88%,#0000 0 30px,#1d33250f 30px 31px)}
+.w2.pick::before,.w2.card::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(45deg,#e0b84a0d 25%,#0000 25% 75%,#e0b84a0d 75%) 0 0/34px 34px,linear-gradient(45deg,#e0b84a0d 25%,#0000 25% 75%,#e0b84a0d 75%) 17px 17px/34px 34px}
+.w3.pick::before,.w3.card::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,#0000 0 calc(20% - 1px),#15171c10 calc(20% - 1px) 20%)}
+</style>
+<section class="home" id="home" aria-label="Elige tu curso">
+  <div class="hello"><h2>¿De qué curso eres?</h2><p>Vídeos del tema que estamos dando, un quiz después de cada uno y tarjetas para repasar. Tu progreso se guarda solo en este móvil.</p></div>
+  <div id="picks" style="display:contents"></div>
+</section>
+
+<style>
+.feed{position:fixed;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain}
+.feed[hidden]{display:none}
+.card{min-height:100%;min-height:100dvh;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(62px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));overflow:hidden}
+.card>*{position:relative}
+.in{width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px}
+.tag{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;font-weight:700}
+.tag span{padding:3px 10px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.tag span.hi{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.card h2{font:800 clamp(24px,6.4vw,32px)/1.08 var(--tf);text-wrap:balance}
+.card h3{font:800 19px/1.2 var(--tf);color:var(--acc);margin-top:4px}
+.card p{font-size:17px}
+.muted{opacity:.8;font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--acc);background:var(--acc);color:var(--accInk);font-weight:700;text-decoration:none;font-size:16px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:currentColor}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+
+<style>
+.keys{display:grid;gap:8px;padding:0;list-style:none}
+.keys li{padding:10px 12px 10px 14px;border-left:4px solid var(--acc);background:var(--soft);border-radius:0 10px 10px 0;font-size:16px}
+.esq{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.esq details{border:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;padding:0 12px;background:color-mix(in srgb,var(--bg) 85%,var(--ink) 4%)}
+.esq summary{font:800 17px/1.2 var(--tf);padding:12px 0;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+.esq summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--acc)}
+.esq details[open] summary::after{content:"–"}
+.esq ul{padding:0 0 12px 18px;font-size:15.5px}.esq li{margin:5px 0}
+.esq li b{color:var(--acc)}
+.w2 .esq li b{color:var(--acc)}
+.next{font-size:15px;padding:10px 12px;border:1.5px dashed currentColor;border-radius:10px;opacity:.85}
+</style>
+
+<style>
+.vid{display:flex;justify-content:center}
+.frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--acc);box-shadow:0 10px 28px #0004}
+.w2 .frame{box-shadow:0 0 0 2px var(--acc),0 10px 28px #0007}
+.frame .ph{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(140deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#000))}
+.frame .ph svg{width:46%;height:auto;opacity:.35}
+.frame img,.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.frame .play{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#0000 50%,#0008);border:0;text-decoration:none}
+.frame .play span{width:70px;height:70px;border-radius:50%;background:#fffe;display:grid;place-items:center;box-shadow:0 4px 18px #0007}
+.frame .play svg{width:30px;height:30px;margin-left:4px;fill:#111}
+.frame .yt{position:absolute;left:8px;bottom:8px;font:700 12px "Space Grotesk",sans-serif;background:#000c;color:#fff;padding:3px 8px;border-radius:6px}
+.ch{font-size:14px;opacity:.75}
+</style>
+
+<style>
+.q{display:grid;gap:8px;padding:14px;border-radius:14px;background:var(--soft)}
+.q+.q{margin-top:4px}
+.q .p{font-weight:700;font-size:17px;line-height:1.3}
+.opt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);background:var(--bg);text-align:left;font-size:16px;line-height:1.25}
+.opt i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px "Space Grotesk",sans-serif;font-style:normal;border:2px solid currentColor;opacity:.7}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--bg))}
+.opt.ok i{background:var(--ok);border-color:var(--ok);color:var(--bg);opacity:1}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.opt.bad i{background:var(--bad);border-color:var(--bad);color:var(--bg);opacity:1}
+.opt:disabled{cursor:default}
+.ex{font-size:15px;line-height:1.4;padding:8px 2px 0}
+.ex b{color:var(--ok)}.ex b.no{color:var(--bad)}
+.score{font:800 18px var(--tf);text-align:center;padding-top:4px}
+</style>
+
+<style>
+.deck{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;overscroll-behavior-x:contain}
+.fc{flex:0 0 100%;scroll-snap-align:center;perspective:900px}
+.fc button.flip{position:relative;width:100%;height:clamp(230px,44dvh,330px);border:0;background:none;padding:0}
+.fc .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .45s;text-align:center}
+.fc .fr{background:var(--acc);color:var(--accInk)}
+.fc .fr b{font:800 clamp(26px,7vw,36px)/1.1 var(--tf);text-wrap:balance}
+.fc .fr small,.fc .bk small{font-size:13px;opacity:.85}
+.fc .bk{background:var(--soft);color:var(--ink);border:2px solid var(--acc);transform:rotateY(180deg);font-size:17px;line-height:1.4}
+.fc.on .fr{transform:rotateY(-180deg)}.fc.on .bk{transform:rotateY(0)}
+.fc .known{position:absolute;top:10px;right:12px;font:700 12px "Space Grotesk",sans-serif;padding:3px 9px;border-radius:999px;background:var(--ok);color:#fff}
+.dnav{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px;align-items:center}
+.dnav .btn{padding:0 12px}
+.dnav .n{min-width:48px;padding:0;font-size:22px}
+.cnt{text-align:center;font-size:14px;opacity:.8}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stats div{padding:12px;border-radius:12px;background:var(--soft)}
+.stats b{display:block;font:800 30px/1 var(--tf);color:var(--acc)}
+.stats span{font-size:14px}
+</style>
+
+<main class="feed" id="feed" hidden></main>
+
+<script>
+{
+/* ======== CONTENIDO: se actualiza cada martes al programar la semana ======== */
+const D={
+1:{ed:"1-biomas-2026-12",curso:"1º ESO",tema:"Los biomas de la Tierra",sub:"Los grandes paisajes naturales del planeta",next:"Después de vacaciones: la Prehistoria.",
+ keys:["Un bioma es una gran zona de la Tierra con un clima parecido y una vegetación y fauna adaptadas a ese clima.","Lo que más decide el bioma es la temperatura y la lluvia, que cambian con la latitud (lo cerca o lejos del ecuador) y con la altitud.","Las zonas climáticas son tres: cálida (entre los trópicos), templadas (entre los trópicos y los círculos polares) y frías (más allá de los círculos polares).","El ser humano transforma los biomas: deforestación de la selva, incendios, avance del desierto…"],
+ esq:[["Zona cálida",["<b>Selva</b>: calor y lluvia todo el año; árboles altos en pisos; la mayor biodiversidad (Amazonía, Congo).","<b>Sabana</b>: estación seca y húmeda; hierbas altas y árboles dispersos (acacia, baobab); grandes herbívoros.","<b>Desierto</b>: menos de 250 mm de lluvia al año y gran diferencia de temperatura entre día y noche (Sáhara)."]],
+  ["Zonas templadas",["<b>Bosque mediterráneo</b>: veranos secos y calurosos; encina, alcornoque y matorral.","<b>Bosque caducifolio</b>: lluvia todo el año; haya y roble, que pierden la hoja en otoño.","<b>Pradera y estepa</b>: clima continental, poca lluvia; dominan las hierbas."]],
+  ["Zonas frías",["<b>Taiga</b>: bosque de coníferas (pinos, abetos) en Canadá, Escandinavia y Siberia; el bioma terrestre más extenso.","<b>Tundra</b>: musgos y líquenes sobre suelo helado (permafrost).","<b>Hielos polares</b>: casi sin vegetación."]],
+  ["Montaña",["La temperatura baja al subir, así que la vegetación cambia por <b>pisos</b>: bosque abajo, prados arriba y nieve en las cumbres."]]],
+ vids:[
+  {id:"9qoiqqLE-_E",t:"Zonas climáticas y biomas de la Tierra en 3 minutos",ch:"",why:"Para situar en el mapa las tres grandes zonas climáticas antes de ver cada bioma.",q:[
+   ["¿Qué dos elementos del clima deciden sobre todo qué bioma hay en un lugar?",["La temperatura y las precipitaciones","El viento y la humedad","Los ríos y los mares","El relieve y las rocas"],"La temperatura y la lluvia deciden qué plantas pueden crecer, y las plantas deciden qué animales viven allí."],
+   ["¿Dónde está la zona cálida?",["Entre los dos trópicos, a ambos lados del ecuador","Entre los círculos polares y los polos","Entre los trópicos y los círculos polares","Solo en el hemisferio norte"],"La zona cálida va del trópico de Cáncer al de Capricornio; las templadas, de los trópicos a los círculos polares; las frías, más allá."]]},
+  {id:"NoipWLU4qu8",t:"Biomas: explicación rápida",ch:"",why:"Un repaso exprés de todos los biomas, ideal para antes del examen.",q:[
+   ["¿Qué es un bioma?",["Una gran zona con un clima parecido y vegetación y fauna adaptadas a él","Un tipo de roca volcánica","Un país con mucha naturaleza","Un animal que vive en el bosque"],"Clima + vegetación + fauna adaptada: esa es la definición que tienes que saber."],
+   ["¿Cuál es el bioma terrestre más extenso del planeta?",["La taiga","La sabana","El desierto","La selva"],"La taiga, el gran bosque de coníferas, ocupa el norte de América, Europa y Asia."]]},
+  {id:"7PeMJb-8aZg",t:"Los paisajes de la Tierra I: la selva y la sabana",ch:"",why:"Compara los dos biomas cálidos con más vida: uno con lluvia todo el año y otro con estación seca.",q:[
+   ["¿Cómo es el clima de la selva?",["Caluroso y con lluvias abundantes todo el año","Con inviernos muy fríos","Con menos de 250 mm de lluvia al año","Con veranos muy secos"],"Es el clima ecuatorial: calor y lluvia todo el año. Por eso la vegetación es tan densa y crece en varios pisos."],
+   ["¿Qué distingue a la sabana?",["Una estación seca y otra lluviosa, con hierbas altas y árboles dispersos","Bosques de pinos y abetos","Suelo helado todo el año","Lluvias abundantes todo el año"],"En la sabana viven grandes herbívoros como cebras, jirafas o elefantes, y sus depredadores."]]},
+  {id:"mli2pejenhc",t:"Clima y paisajes naturales de la zona cálida",ch:"",why:"Hecho para 1º ESO: selva, sabana y desierto con sus climas.",q:[
+   ["¿Cuánta lluvia suele recibir un desierto?",["Menos de 250 mm al año","Más de 2.000 mm al año","Unos 800 mm al año","Llueve casi todos los días"],"Además de la poca lluvia, en el desierto hay mucha diferencia de temperatura entre el día y la noche."],
+   ["¿Cómo se adaptan muchas plantas del desierto?",["Guardan agua y tienen espinas o raíces muy largas","Pierden la hoja en otoño","Crecen muy altas para buscar la luz","Viven debajo del hielo"],"El cactus almacena agua en el tallo y tiene espinas en vez de hojas para perder menos agua."]]},
+  {id:"bXPZoT-0BYI",t:"Los paisajes y medios naturales (el tema completo)",ch:"Rosa Liarte",long:true,why:"La explicación completa del tema. Guárdalo para cuando tengas un rato y quieras repasarlo todo.",q:[
+   ["¿Qué árbol es típico del bosque mediterráneo?",["La encina","El baobab","El abeto","La palmera de oasis"],"La encina y el alcornoque tienen hojas duras y perennes, adaptadas a veranos secos. Es el paisaje natural de gran parte de España."],
+   ["¿Qué es el permafrost?",["El suelo de la tundra, helado todo el año","Un tipo de árbol de la taiga","Una tormenta de arena","El hielo de los glaciares de montaña"],"En verano solo se deshiela la capa de arriba, y ahí crecen musgos y líquenes."]]}],
+ cards:[["Bioma","Gran zona de la Tierra con un clima parecido y una vegetación y fauna adaptadas a él."],["Zonas climáticas","Cálida (entre los trópicos), templadas (entre trópicos y círculos polares) y frías (más allá de los círculos polares)."],["Selva","Clima ecuatorial: calor y lluvia todo el año. Vegetación densa en pisos y la mayor biodiversidad. Ej.: Amazonía."],["Sabana","Clima tropical con estación seca y lluviosa. Hierbas altas y árboles dispersos como la acacia y el baobab."],["Desierto","Menos de 250 mm de lluvia al año y grandes contrastes de temperatura entre día y noche. Ej.: Sáhara."],["Bosque mediterráneo","Veranos secos y calurosos. Árboles de hoja perenne como la encina y el alcornoque, y mucho matorral."],["Bosque caducifolio","Clima templado y lluvioso. Hayas y robles, que pierden la hoja en otoño."],["Pradera y estepa","Clima continental: inviernos fríos, veranos cálidos y poca lluvia. Dominan las hierbas."],["Taiga","Bosque de coníferas (pinos y abetos) de Canadá, Escandinavia y Siberia. El bioma terrestre más extenso."],["Tundra","Zona fría cercana a los polos con musgos y líquenes sobre suelo helado."],["Permafrost","Suelo que permanece helado todo el año."],["Pisos de vegetación","En las montañas la vegetación cambia con la altitud porque al subir baja la temperatura."],["Biodiversidad","Variedad de seres vivos que hay en un lugar."]]},
+
+2:{ed:"2-feudalismo-2026-12",curso:"2º ESO",tema:"Del Imperio carolingio al feudalismo",sub:"Carlomagno, vasallos, feudos y reyes feudales",next:"",
+ keys:["Carlomagno, rey de los francos, fue coronado emperador por el papa en Roma en la Navidad del año 800.","Tras su muerte el imperio se dividió (Tratado de Verdún, 843) y nuevas invasiones (vikingos, musulmanes y magiares) llenaron Europa de inseguridad.","Los reyes, débiles, necesitaron a los nobles: así nació el feudalismo, basado en el feudo y en el vasallaje.","La economía era agraria y de autoconsumo, y la sociedad se dividía en estamentos: nobleza y clero (privilegiados) y campesinos (no privilegiados)."],
+ esq:[["Imperio carolingio",["<b>Carlomagno</b>: emperador en el año 800; capital en <b>Aquisgrán</b>.","Territorio dividido en <b>condados</b> (condes) y <b>marcas</b> de frontera (marqueses), vigilados por los <b>missi dominici</b>.","Renacimiento carolingio: escuelas y monasterios.","<b>Tratado de Verdún (843)</b>: los nietos se reparten el imperio."]],
+  ["Nuevas invasiones (s. IX-X)",["<b>Vikingos</b> por el norte, <b>musulmanes</b> por el sur, <b>magiares</b> por el este.","Inseguridad: la gente busca la protección de los nobles."]],
+  ["Feudalismo y vasallaje",["<b>Homenaje</b>: el vasallo jura fidelidad.","<b>Investidura</b>: el señor le entrega un <b>feudo</b>.","El vasallo debe <b>auxilium</b> (ayuda militar) y <b>consilium</b> (consejo)."]],
+  ["Monarquía feudal",["El rey es el señor más importante, pero su poder es limitado: depende de sus vasallos.","Desde los siglos XII-XIII los reyes recuperan poder."]],
+  ["El feudo y la economía",["<b>Reserva señorial</b>: tierras del señor y castillo; los campesinos la trabajan gratis (<b>prestaciones</b>).","<b>Mansos</b>: parcelas cedidas a los campesinos a cambio de rentas.","<b>Tierras comunales</b>: bosques y pastos.","Pagos: <b>banalidades</b> (molino, horno, puente) y <b>diezmo</b> a la Iglesia.","Rotación de cultivos con <b>barbecho</b>."]],
+  ["Sociedad estamental",["Privilegiados: <b>nobleza</b> (los que luchan) y <b>clero</b> (los que rezan).","No privilegiados: <b>campesinos</b> (los que trabajan), libres o <b>siervos</b>."]]],
+ vids:[
+  {id:"Nb_VhRZJOyg",t:"El imperio carolingio (2º ESO)",ch:"",why:"Cómo los francos levantaron el mayor imperio de Europa occidental desde los tiempos de Roma.",q:[
+   ["¿Cuándo y dónde fue coronado Carlomagno emperador?",["En Roma, en la Navidad del año 800","En Aquisgrán, en el año 476","En Toledo, en el año 711","En París, en el año 1000"],"Lo coronó el papa León III. Carlomagno quería presentarse como heredero del Imperio romano de Occidente."],
+   ["¿Qué ciudad fue la capital del Imperio carolingio?",["Aquisgrán","Roma","Constantinopla","Córdoba"],"Aquisgrán (Aachen) está en la actual Alemania."]]},
+  {id:"DhtuTaybJwI",t:"El Imperio carolingio – Unidad 3, 2º ESO",ch:"Rosa Liarte",long:true,why:"Otra explicación del tema, muy clara, para afianzar cómo se organizaba el imperio.",q:[
+   ["¿Qué era una marca?",["Un territorio de frontera gobernado por un marqués","Una moneda de oro","Un impuesto para la Iglesia","Un tipo de monasterio"],"El interior se dividía en condados (condes); las fronteras eran marcas (marqueses), como la Marca Hispánica."],
+   ["¿Qué ocurrió en el Tratado de Verdún (843)?",["Los nietos de Carlomagno se repartieron el imperio","El imperio se unió a Bizancio","Los vikingos conquistaron el imperio","Carlomagno fue coronado"],"Tras la muerte de Carlomagno (814) y de su hijo Luis el Piadoso, el imperio quedó dividido en tres."]]},
+  {id:"THQL2KYwB5c",t:"El feudalismo y las relaciones de vasallaje (1.ª parte)",ch:"",why:"Por qué, tras el fin del Imperio carolingio, el poder pasó a manos de los nobles.",q:[
+   ["¿En qué consistía la ceremonia del homenaje?",["El vasallo juraba fidelidad a su señor","El rey repartía pan a los campesinos","El papa coronaba al rey","Los campesinos pagaban el diezmo"],"Después del homenaje venía la investidura: el señor entregaba al vasallo un feudo."],
+   ["¿Qué debía dar el vasallo a su señor a cambio del feudo?",["Ayuda militar (auxilium) y consejo (consilium)","Solo dinero","Nada, era un regalo","La mitad de sus castillos"],"A cambio, el señor le daba tierras (el feudo) y protección."]]},
+  {id:"TxDMQfEiYkU",t:"El feudo y sus elementos",ch:"",why:"En 4 minutos: las partes del feudo, que suelen caer en el examen.",q:[
+   ["¿Qué era la reserva señorial?",["Las tierras que el señor explotaba directamente, con su castillo","Las parcelas cedidas a los campesinos","Los bosques que usaban todos","El dinero que guardaba el señor"],"Los campesinos tenían que trabajarla gratis algunos días: eran las prestaciones o corveas."],
+   ["¿Qué eran los mansos?",["Parcelas que el señor cedía a los campesinos a cambio de rentas","Los animales de la granja","Los caballeros del señor","Las tierras de la Iglesia"],"Los campesinos vivían y cultivaban en los mansos, y pagaban rentas al señor."]]},
+  {id:"M7-1_T6IROg",t:"¿Cómo funcionaba la economía feudal?",ch:"",why:"De qué vivía la gente en la Edad Media y qué tenía que pagar al señor.",q:[
+   ["¿Qué eran las banalidades?",["Pagos por usar el molino, el horno o el puente del señor","Fiestas de la aldea","Las tierras comunales","Los soldados del rey"],"El señor era dueño de esas instalaciones y cobraba por usarlas."],
+   ["¿Cómo era la economía feudal?",["Agraria y de autoconsumo, con poco comercio","Industrial, con fábricas","Basada en el comercio por mar","Basada en minas de oro"],"Se producía casi todo lo que se consumía en el propio feudo. La rotación con barbecho evitaba agotar la tierra."]]}],
+ cards:[["Carlomagno","Rey de los francos coronado emperador por el papa en Roma en el año 800."],["Aquisgrán","Capital del Imperio carolingio, en la actual Alemania."],["Condados y marcas","Divisiones del Imperio carolingio: condados gobernados por condes y marcas de frontera por marqueses."],["Missi dominici","Inspectores enviados por el emperador para vigilar a condes y marqueses."],["Tratado de Verdún","Año 843: los nietos de Carlomagno se reparten el imperio."],["Nuevas invasiones","Siglos IX-X: vikingos (norte), musulmanes (sur) y magiares (este)."],["Feudalismo","Sistema político, económico y social basado en el feudo y en las relaciones de vasallaje."],["Homenaje","Ceremonia en la que el vasallo jura fidelidad a su señor."],["Investidura","Ceremonia en la que el señor entrega el feudo al vasallo."],["Feudo","Tierra que un señor entrega a su vasallo a cambio de fidelidad y ayuda."],["Monarquía feudal","El rey es el señor más importante, pero con poder limitado porque depende de sus vasallos."],["Reserva señorial","Tierras del señor y su castillo; los campesinos la trabajan gratis."],["Mansos","Parcelas que el señor cede a los campesinos a cambio de rentas."],["Prestaciones (corveas)","Días de trabajo gratuito de los campesinos en la reserva del señor."],["Banalidades","Pagos al señor por usar el molino, el horno o el puente."],["Diezmo","Décima parte de la cosecha que se pagaba a la Iglesia."],["Siervo","Campesino que no era libre: no podía abandonar el feudo sin permiso del señor."],["Sociedad estamental","Grupos cerrados por nacimiento: nobleza y clero (privilegiados) y campesinos (no privilegiados)."]]},
+
+3:{ed:"3-poblacion-2026-12",curso:"3º ESO",tema:"La población",sub:"Demografía: cuántos somos, cómo crecemos y cómo leer una pirámide",next:"",
+ keys:["La demografía estudia la población: cuántos somos, dónde vivimos y cómo cambiamos.","Crecimiento natural = natalidad − mortalidad. Si sumamos el saldo migratorio, obtenemos el crecimiento real.","La transición demográfica explica cómo un país pasa de natalidad y mortalidad altas a natalidad y mortalidad bajas.","Las pirámides de población muestran la estructura por edad y sexo: progresiva (joven), estancada o regresiva (envejecida), como la de España."],
+ esq:[["Fuentes",["<b>Censo</b>: recuento de toda la población; en España lo hace el INE cada 10 años.","<b>Padrón municipal</b>: lista de vecinos de cada municipio.","<b>Registro civil</b>: nacimientos, matrimonios y defunciones."]],
+  ["Distribución",["<b>Densidad</b> = habitantes ÷ km².","Grandes focos: Asia oriental y meridional y Europa.","Vacíos: desiertos, zonas polares, selvas y altas montañas."]],
+  ["Movimiento natural",["<b>Tasa de natalidad</b> y <b>de mortalidad</b>: por cada 1.000 habitantes (‰).","<b>Fecundidad</b>: hijos por mujer (reemplazo ≈ 2,1).","<b>Esperanza de vida</b> y <b>mortalidad infantil</b>."]],
+  ["Migraciones",["<b>Emigración</b> (salir) e <b>inmigración</b> (llegar).","<b>Saldo migratorio</b> = inmigrantes − emigrantes.","Crecimiento real = natural + saldo migratorio."]],
+  ["Transición demográfica",["<b>Régimen antiguo</b>: natalidad y mortalidad altas → crecimiento lento.","<b>Transición</b>: baja la mortalidad, la natalidad sigue alta → <b>explosión demográfica</b>.","<b>Régimen moderno</b>: ambas bajas → crecimiento casi nulo y <b>envejecimiento</b>."]],
+  ["Pirámides de población",["Hombres a la izquierda, mujeres a la derecha, por grupos de edad.","<b>Progresiva</b>: base ancha (mucha natalidad).","<b>Estancada</b>: forma de campana.","<b>Regresiva</b>: base estrecha, población envejecida (España, Japón)."]]],
+ vids:[
+  {id:"Ormt2N1TnZ0",t:"#EstoEsGeografía: la evolución de la población mundial",ch:"",why:"Por qué la humanidad ha pasado de unos cientos de millones a más de 8.000 millones de personas.",q:[
+   ["¿Cómo se calcula el crecimiento natural o vegetativo?",["Natalidad menos mortalidad","Inmigrantes menos emigrantes","Habitantes entre kilómetros cuadrados","Nacimientos más defunciones"],"Si nacen más personas de las que mueren, el crecimiento natural es positivo."],
+   ["¿Qué es la densidad de población?",["Los habitantes que hay por km²","El número de hijos por mujer","Las personas que nacen en un año","Los años que vive una persona de media"],"Se calcula dividiendo la población entre la superficie."]]},
+  {id:"IkGIhidjMJ8",t:"¿Qué es la transición demográfica?",ch:"Daniel Geohistoria",why:"El modelo clave del tema: cómo cambian natalidad y mortalidad cuando un país se desarrolla.",q:[
+   ["¿Cómo era el régimen demográfico antiguo?",["Natalidad y mortalidad altas; la población crecía poco","Natalidad y mortalidad bajas","Natalidad baja y mortalidad alta","La población crecía muy deprisa"],"Muchos nacimientos, pero también muchas muertes por hambre, epidemias y guerras."],
+   ["¿Por qué se produce la explosión demográfica?",["Baja la mortalidad, pero la natalidad sigue alta","Sube mucho la mortalidad","Llegan muchos inmigrantes","Baja la natalidad"],"Las mejoras en alimentación, higiene y medicina reducen la mortalidad; la natalidad tarda más en bajar."]]},
+  {id:"Mmb9IsfbGjk",t:"¿Qué son las pirámides de población?",ch:"Daniel Geohistoria",why:"Aprende a leer una pirámide: es la pregunta práctica que más se repite.",q:[
+   ["Una pirámide con la base muy ancha y la cima estrecha es…",["Progresiva: mucha natalidad y población joven","Regresiva: población envejecida","Estancada","Invertida"],"Es típica de países con natalidad alta y menor esperanza de vida."],
+   ["¿Qué tipo de pirámide tiene hoy España?",["Regresiva: base estrecha y población envejecida","Progresiva","Perfectamente triangular","España no tiene pirámide"],"España tiene baja natalidad y una esperanza de vida muy alta: la base se estrecha y los grupos mayores crecen."]]},
+  {id:"BHaJlnyix4k",t:"Demografía: pirámides de población (parte 1)",ch:"",why:"Más ejemplos de pirámides para practicar la interpretación.",q:[
+   ["¿Qué se representa a cada lado de una pirámide de población?",["Hombres a un lado y mujeres al otro, por grupos de edad","Nacimientos y defunciones","Población urbana y rural","Inmigrantes y emigrantes"],"Cada barra es un grupo de edad, normalmente de 5 en 5 años."],
+   ["¿Qué indica la tasa de fecundidad?",["El número medio de hijos por mujer","Los nacimientos por cada 1.000 habitantes","Los años de vida media","Los niños que mueren antes de cumplir un año"],"Para que una población se mantenga sin migraciones hacen falta unos 2,1 hijos por mujer (nivel de reemplazo)."]]},
+  {id:"gnK0Ezdycug",t:"Teoría de la transición demográfica",ch:"",why:"Repaso de las fases del modelo con natalidad, mortalidad y crecimiento.",q:[
+   ["¿Qué ocurre en la última fase, el régimen moderno?",["Natalidad y mortalidad bajas: crecimiento casi nulo y envejecimiento","La natalidad es altísima","Hay mortalidad catastrófica por epidemias","El crecimiento es explosivo"],"Es la situación de España y de la mayoría de países europeos."],
+   ["¿Cómo se calcula el crecimiento real de una población?",["Crecimiento natural + saldo migratorio","Natalidad + mortalidad","Solo con el saldo migratorio","Densidad × superficie"],"Por eso un país con crecimiento natural negativo puede ganar población gracias a la inmigración."]]}],
+ cards:[["Demografía","Ciencia que estudia la población: su tamaño, distribución, estructura y evolución."],["Censo","Recuento de toda la población y sus características. En España lo elabora el INE cada 10 años."],["Padrón municipal","Registro de los vecinos que viven en cada municipio."],["Densidad de población","Habitantes por km². Se calcula: población ÷ superficie."],["Tasa de natalidad","Nacimientos en un año por cada 1.000 habitantes (‰)."],["Tasa de mortalidad","Defunciones en un año por cada 1.000 habitantes (‰)."],["Crecimiento natural","Natalidad − mortalidad. También se llama crecimiento vegetativo."],["Tasa de fecundidad","Número medio de hijos por mujer. El nivel de reemplazo es de unos 2,1."],["Esperanza de vida","Años que se espera que viva de media una persona al nacer."],["Mortalidad infantil","Niños que mueren antes de cumplir un año, por cada 1.000 nacidos."],["Saldo migratorio","Inmigrantes − emigrantes."],["Crecimiento real","Crecimiento natural + saldo migratorio."],["Transición demográfica","Paso de natalidad y mortalidad altas a natalidad y mortalidad bajas."],["Explosión demográfica","Crecimiento muy rápido porque baja la mortalidad y la natalidad sigue alta."],["Pirámide progresiva","Base ancha y cima estrecha: población joven y natalidad alta."],["Pirámide regresiva","Base estrecha: natalidad baja y población envejecida. Ej.: España."],["Envejecimiento","Aumento del porcentaje de personas mayores de 65 años."]]}
+};
+const NAMES={1:"eso-1",2:"eso-2",3:"eso-3"};
+const ART={
+1:'<svg viewBox="0 0 200 140"><path d="M0 140 60 50l28 40 30-55 82 105z" fill="#1d3325"/><path d="m60 50 12 18-12-6-10 8zM118 35l14 26-14-8-12 10z" fill="#f2eedf"/><circle cx="160" cy="30" r="16" fill="#b86d06"/><path d="M20 140v-24l-10 10 10-26 10 26-10-10" fill="#2e7d46" stroke="#2e7d46" stroke-width="3"/></svg>',
+2:'<svg viewBox="0 0 200 140"><path d="M30 140V60h20v-14h12v14h22V40h12v-14h12v14h12v20h22V46h12v14h20v80z" fill="#e0b84a"/><path d="M92 140v-34a14 14 0 0 1 28 0v34z" fill="#16214a"/><path d="M106 26V6l22 7-22 7" fill="#b3343a"/></svg>',
+3:'<svg viewBox="0 0 200 140">'+[18,30,42,56,70,80,88,92].map((w,i)=>`<rect x="${100-w}" y="${12+i*15}" width="${w-2}" height="12" fill="#15171c"/><rect x="${102}" y="${12+i*15}" width="${w-6}" height="12" fill="#e8473b"/>`).join("")+'</svg>'};
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okId=id=>/^[A-Za-z0-9_-]{6,20}$/.test(String(id||""));
+const CAN_EMBED=/\.github\.io$/.test(location.hostname);
+const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const LS="repasa.gh.v1";
+let S={a:{},k:{}};try{S=Object.assign({a:{},k:{}},JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const feedEl=document.getElementById("feed"),homeEl=document.getElementById("home"),dotsEl=document.getElementById("dots"),topEl=document.getElementById("top");
+let cur=null,io=null;
+
+/* orden de respuestas mezclado pero estable */
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const order=(p,n)=>[...Array(n).keys()].sort((a,b)=>hash(p+a)-hash(p+b));
+
+function stats(n){const c=D[n];let tot=0,ans=0,ok=0;c.vids.forEach((v,vi)=>v.q.forEach((q,qi)=>{tot++;const r=S.a[`${c.ed}|${vi}|${qi}`];if(r!==undefined){ans++;if(r===0)ok++}}));
+  const known=c.cards.filter((x,i)=>S.k[`${c.ed}|${i}`]).length;return{tot,ans,ok,known,cards:c.cards.length}}
+
+function renderHome(){
+  document.getElementById("picks").innerHTML=[1,2,3].map(n=>{const c=D[n],s=stats(n),pct=Math.round(100*(s.ans+s.known)/(s.tot+s.cards));
+    return `<button type="button" class="pick w${n}" data-go="${n}">${ART[n]}<span class="tx"><small>${esc(c.curso)}</small><b>${esc(c.tema)}</b><span>${s.ans}/${s.tot} preguntas · ${s.known}/${s.cards} tarjetas</span><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span></span></button>`}).join("");
+  feedEl.hidden=true;homeEl.hidden=false;dotsEl.innerHTML="";topEl.className="top athome";document.getElementById("crumb").textContent="Geografía e Historia";cur=null;
+}
+
+function quizHTML(c,vi,v){
+  return v.q.map((q,qi)=>{const key=`${c.ed}|${vi}|${qi}`,r=S.a[key],done=r!==undefined;
+    const opts=order(q[0],q[1].length).map((oi,pos)=>{let cls="";if(done){if(oi===0)cls="ok";else if(oi===r)cls="bad"}
+      return `<button type="button" class="opt ${cls}" data-k="${esc(key)}" data-o="${oi}" ${done?"disabled":""}><i>${"ABCD"[pos]}</i><span>${esc(q[1][oi])}</span></button>`}).join("");
+    const ex=done?`<p class="ex">${r===0?"<b>¡Correcto!</b>":'<b class="no">Casi.</b> La respuesta es: '+esc(q[1][0])+"."} ${esc(q[2])}</p>`:"";
+    return `<div class="q" data-ex="${esc(q[2])}" data-right="${esc(q[1][0])}"><p class="p">${qi+1}. ${esc(q[0])}</p>${opts}<div class="exw">${ex}</div></div>`}).join("");
+}
+
+function renderCourse(n){
+  const c=D[n];cur=n;
+  let h=`<section class="card w${n}"><div class="in">
+   <div class="tag"><span class="hi">${esc(c.curso)}</span><span>Resumen del tema</span></div>
+   <h2>${esc(c.tema)}</h2><p class="muted">${esc(c.sub)}</p>
+   <h3>Ideas clave</h3><ul class="keys">${c.keys.map(k=>`<li>${esc(k)}</li>`).join("")}</ul>
+   <h3>Esquema</h3><div class="esq">${c.esq.map((g,i)=>`<details${i===0?" open":""}><summary>${esc(g[0])}</summary><ul>${g[1].map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}</div>
+   ${c.next?`<p class="next">${esc(c.next)}</p>`:""}
+   <p class="muted">Desliza hacia arriba para empezar con los vídeos.</p></div></section>`;
+  c.vids.forEach((v,vi)=>{if(!okId(v.id))return;const url=`https://www.youtube.com/watch?v=${v.id}`;
+    const thumb=CAN_EMBED?`<img loading="lazy" alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg">`:"";
+    const play=CAN_EMBED?`<button class="play" type="button" data-id="${v.id}" aria-label="Reproducir el vídeo"><span>${PLAY}</span></button>`:`<a class="play" href="${url}" target="_blank" rel="noopener" aria-label="Ver el vídeo en YouTube"><span>${PLAY}</span></a><span class="yt">Se abre en YouTube</span>`;
+    h+=`<section class="card w${n}"><div class="in">
+     <div class="tag"><span class="hi">Vídeo ${vi+1} de ${c.vids.length}</span><span>${esc(c.curso)}</span>${v.long?"<span>Explicación larga</span>":""}</div>
+     <div class="vid"><div class="frame"><div class="ph">${ART[n]}</div>${thumb}${play}</div></div>
+     <h2>${esc(v.t)}</h2>${v.ch?`<p class="ch">${esc(v.ch)}</p>`:""}<p>${esc(v.why)}</p>
+     <div class="row"><a class="btn ghost" href="${url}" target="_blank" rel="noopener">Abrir en YouTube</a></div>
+     <p class="muted">Después del vídeo, desliza: hay ${v.q.length} preguntas.</p></div></section>
+    <section class="card w${n}"><div class="in">
+     <div class="tag"><span class="hi">Quiz</span><span>Vídeo ${vi+1}</span></div>
+     <h2>¿Lo has pillado?</h2>${quizHTML(c,vi,v)}</div></section>`});
+  h+=`<section class="card w${n}" id="deckCard"><div class="in">
+   <div class="tag"><span class="hi">Tarjetas</span><span>${c.cards.length} conceptos</span></div>
+   <h2>Repasa los conceptos</h2><p class="muted">Toca la tarjeta para darle la vuelta. Marca las que ya te sabes.</p>
+   <div class="deck" id="deck">${c.cards.map((x,i)=>`<div class="fc" data-i="${i}"><button type="button" class="flip" aria-label="Dar la vuelta: ${esc(x[0])}"><span class="face fr"><small>${i+1} / ${c.cards.length}</small><b>${esc(x[0])}</b><small>Toca para ver la respuesta</small></span><span class="face bk"><small>${esc(x[0])}</small>${esc(x[1])}</span></button></div>`).join("")}</div>
+   <div class="dnav"><button type="button" class="btn ghost n" data-nav="-1" aria-label="Tarjeta anterior">‹</button><button type="button" class="btn ghost" data-mark="0">A repasar</button><button type="button" class="btn" data-mark="1">¡Me la sé!</button><button type="button" class="btn ghost n" data-nav="1" aria-label="Tarjeta siguiente">›</button></div>
+   <p class="cnt" id="cnt"></p>
+   <h3>Tu progreso</h3><div class="stats" id="stats"></div>
+   <div class="row"><button type="button" class="btn ghost" id="reset">Empezar de cero</button><button type="button" class="btn ghost" id="toTop">Volver al resumen</button></div>
+   <p class="muted">Tu progreso se guarda solo en este móvil. No hace falta registrarse.</p></div></section>`;
+  feedEl.innerHTML=h;feedEl.hidden=false;homeEl.hidden=true;feedEl.scrollTop=0;
+  topEl.className="top";document.getElementById("crumb").textContent=`${c.curso} · ${c.tema}`;
+  document.documentElement.style.setProperty("--dot",n===1?"#b86d06":n===2?"#e0b84a":"#e8473b");
+  dotsEl.innerHTML=[...feedEl.children].map(()=>"<i></i>").join("");
+  observe();paintDeck();paintStats();
+}
+
+function deckIndex(){const d=document.getElementById("deck");return d?Math.round(d.scrollLeft/Math.max(1,d.clientWidth+12)):0}
+function paintDeck(){const c=D[cur];document.querySelectorAll(".fc").forEach(f=>{const i=+f.dataset.i,k=S.k[`${c.ed}|${i}`];let t=f.querySelector(".known");if(k&&!t){t=document.createElement("span");t.className="known";t.textContent="Me la sé";f.querySelector(".fr").appendChild(t)}else if(!k&&t)t.remove()});
+  const s=stats(cur);document.getElementById("cnt").textContent=`Te sabes ${s.known} de ${s.cards} tarjetas`}
+function paintStats(){const s=stats(cur);document.getElementById("stats").innerHTML=`<div><b>${s.ok}/${s.tot}</b><span>aciertos en los quizzes</span></div><div><b>${s.known}/${s.cards}</b><span>tarjetas que ya te sabes</span></div>`}
+
+function stopAll(){feedEl.querySelectorAll(".frame iframe").forEach(f=>{const fr=f.parentElement;f.remove();const b=fr.querySelector("button.play");if(b)b.hidden=false})}
+function observe(){io&&io.disconnect();const cards=[...feedEl.children],dots=[...dotsEl.children];
+  io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){const i=cards.indexOf(e.target);dots.forEach((d,j)=>d.classList.toggle("on",j===i))}else if(e.target.querySelector(".frame iframe"))stopAll()}},{root:feedEl,threshold:.55});
+  cards.forEach(c=>io.observe(c))}
+
+feedEl.addEventListener("click",e=>{
+  const p=e.target.closest("button.play");
+  if(p){const id=p.dataset.id;if(!okId(id))return;stopAll();const f=document.createElement("iframe");
+    f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;f.title="Vídeo";
+    p.hidden=true;p.parentElement.appendChild(f);return}
+  const o=e.target.closest(".opt");
+  if(o&&!o.disabled){const key=o.dataset.k,oi=+o.dataset.o,q=o.closest(".q");S.a[key]=oi;save();
+    q.querySelectorAll(".opt").forEach(b=>{b.disabled=true;const bi=+b.dataset.o;if(bi===0)b.classList.add("ok");else if(bi===oi)b.classList.add("bad")});
+    const ex=document.createElement("p");ex.className="ex";ex.innerHTML=(oi===0?"<b>¡Correcto!</b> ":'<b class="no">Casi.</b> La respuesta es: '+esc(q.dataset.right)+". ")+esc(q.dataset.ex);
+    q.querySelector(".exw").appendChild(ex);paintStats();return}
+  const fl=e.target.closest(".flip");if(fl){fl.parentElement.classList.toggle("on");return}
+  const nv=e.target.closest("[data-nav]");if(nv){const d=document.getElementById("deck"),i=Math.max(0,Math.min(D[cur].cards.length-1,deckIndex()+ +nv.dataset.nav));d.children[i].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return}
+  const mk=e.target.closest("[data-mark]");if(mk){const i=deckIndex(),k=`${D[cur].ed}|${i}`;if(mk.dataset.mark==="1")S.k[k]=1;else delete S.k[k];save();paintDeck();paintStats();
+    const d=document.getElementById("deck");if(i<D[cur].cards.length-1)d.children[i+1].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return}
+  if(e.target.closest("#reset")){const ed=D[cur].ed;for(const k in S.a)if(k.startsWith(ed+"|"))delete S.a[k];for(const k in S.k)if(k.startsWith(ed+"|"))delete S.k[k];save();renderCourse(cur);return}
+  if(e.target.closest("#toTop")){feedEl.scrollTo({top:0,behavior:"smooth"})}
+});
+document.addEventListener("keydown",e=>{if(!cur||!e.target.closest||!e.target.closest("#deckCard"))return;if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();document.querySelector(`[data-nav="${e.key==="ArrowRight"?1:-1}"]`).click()}});
+homeEl.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)location.hash=NAMES[b.dataset.go]});
+document.getElementById("homeBtn").addEventListener("click",()=>{stopAll();location.hash="inicio"});
+document.getElementById("deckBtn").addEventListener("click",()=>{const d=document.getElementById("deckCard");if(d)d.scrollIntoView({behavior:"smooth"})});
+
+function route(){const h=location.hash.slice(1);const n=+Object.keys(NAMES).find(k=>NAMES[k]===h);
+  if(n){try{localStorage.setItem(LS+".curso",String(n))}catch(e){}renderCourse(n)}
+  else{if(!h){let last=null;try{last=localStorage.getItem(LS+".curso")}catch(e){}if(last&&NAMES[last]){renderCourse(+last);return}}renderHome()}}
+window.addEventListener("hashchange",route);route();
+}
+</script>
+</body>
+</html>
