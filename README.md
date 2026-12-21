@@ -5,3 +5,6 @@ El contenido está en el bloque `D` de `index.html` y se actualiza solo cuando u
 Enlaces directos por curso: `#eso-1`, `#eso-2`, `#eso-3`. El progreso se guarda solo en el navegador del alumno; no se recogen datos.
 Juego «Conquista el mapa» para 2-4 jugadores en un ordenador: `juego/index.html`, con enlaces directos `juego/#1`, `juego/#2` y `juego/#3`.
 Minijuegos por curso: `minijuegos/index.html`, con enlaces directos `minijuegos/#1`, `#2`, `#3` y por juego (`minijuegos/#2-feudo`). Suman hasta 30 XP por juego y día a los puntos de la app.
+
+Valdemora, juego de rol en 3D sobre el feudalismo: `valdemora/index.html`. Modo ligero y modo realista (carga `gente.json`, `arboles.json` y `t/`). Se abre desde la portada y desde 2º ESO. Los minijuegos y Conquista el mapa se abren desde la sección «Repasa jugando» de cada curso.
+Recursos libres: texturas de Poly Haven (CC0), cuerpos de MakeHuman (CC0), árboles generados con ez-tree (MIT) y three.js (MIT).
