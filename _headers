@@ -1,0 +1,8 @@
+/valdemora/t/*
+  Cache-Control: public, max-age=2592000
+/valdemora/*.json
+  Cache-Control: public, max-age=2592000
+/valdemora/three.min.js
+  Cache-Control: public, max-age=2592000
+/valdemora/*.webp
+  Cache-Control: public, max-age=2592000
