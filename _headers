@@ -6,3 +6,7 @@
   Cache-Control: public, max-age=2592000
 /valdemora/*.webp
   Cache-Control: public, max-age=2592000
+/clanes/*.json
+  Cache-Control: public, max-age=2592000
+/clanes/*.webp
+  Cache-Control: public, max-age=2592000

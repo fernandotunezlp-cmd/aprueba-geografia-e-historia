@@ -8,3 +8,5 @@ Minijuegos por curso: `minijuegos/index.html`, con enlaces directos `minijuegos/
 
 Valdemora, juego de rol en 3D sobre el feudalismo: `valdemora/index.html`. Modo ligero y modo realista (carga `gente.json`, `arboles.json` y `t/`). Se abre desde la portada y desde 2º ESO. Los minijuegos y Conquista el mapa se abren desde la sección «Repasa jugando» de cada curso.
 Recursos libres: texturas de Poly Haven (CC0), cuerpos de MakeHuman (CC0), árboles generados con ez-tree (MIT) y three.js (MIT).
+
+Tierra de clanes, juego de rol en 3D sobre la Prehistoria en la Región de Murcia: `clanes/index.html`. Usa las texturas, los árboles y three.js de `valdemora/` y carga además `gente.json`, `gente2.json` y `fauna.json`. Se abre desde la portada y desde 1º ESO. La partida se guarda en `clanes3d.v1` (la de Valdemora, en `feudo3d.v1`).
